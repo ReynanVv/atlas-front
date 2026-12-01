@@ -1,6 +1,6 @@
 # Atlas para Android
 
-Aplicativo React Native com Expo SDK 54. O APK abaixo requer Android 7 (API 24) ou mais recente e um processador ARM64 ou x86-64. O app usa a API dedicada do Atlas por HTTPS e guarda o token no Android Keystore via Expo SecureStore. A interface web continua no diretório raiz.
+Aplicativo React Native com Expo SDK 54. O APK abaixo requer Android 7 (API 24) ou mais recente e um processador ARM64 ou x86-64. O app usa a API dedicada do Atlas por HTTPS e guarda o token no Android Keystore via Expo SecureStore. A interface web continua no diretório raiz. A entrada Android segue a tela de boas-vindas da web em [src/App.jsx](../src/App.jsx) e [src/styles.css](../src/styles.css), com acesso ao formulário depois de tocar em **Entrar**.
 
 ## Fluxo de teste
 
@@ -57,6 +57,6 @@ Sem `--avd`, o comando reaproveita o emulador aberto ou oferece as opções inst
 
 O SDK é procurado em `--sdk`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `mobile/android/local.properties`, `LOCALAPPDATA` e no diretório do perfil do Windows. Quando `LOCALAPPDATA` aponta para uma sandbox, use `--sdk "C:\Users\SEU_USUARIO\AppData\Local\Android\Sdk"` ou configure `ANDROID_HOME`.
 
-Na primeira execução, o comando gera e instala um APK **debug com Expo Development Client**, espera o Android ficar pronto e abre o Atlas via Metro. Nas execuções seguintes, ele reaproveita o cliente debug compatível com o projeto e o AVD. Mantenha o terminal aberto para usar Fast Refresh ao editar JS e JSX. Use `Ctrl+C` para encerrar o Metro. Se a porta 8081 estiver ocupada, libere-a ou escolha outra com `--port`.
+Na primeira execução, o comando gera e instala um APK **debug com Expo Development Client**, espera o Android ficar pronto e abre o Atlas via Metro. Nas execuções seguintes, ele reaproveita o cliente debug compatível com o projeto e o AVD. Mantenha o terminal aberto para usar Fast Refresh ao editar JS e JSX. No primeiro uso, o Expo pode mostrar a introdução do menu de desenvolvimento. Toque em **Continue** e volte ao Atlas. Use `Ctrl+C` para encerrar o Metro. Se a porta 8081 estiver ocupada, libere-a ou escolha outra com `--port`.
 
 Mudanças no lockfile, nas configurações do app, nos ícones ou no projeto Android gerado levam a uma nova instalação. Para forçar esse processo, use `npm run android:dev -- --rebuild`. Se um plugin removido exigir regenerar o Android do zero, preserve suas alterações nativas locais antes de rodar `npm --prefix mobile run prebuild:android -- --clean`. O APK release distribuído para testes é um pacote independente do cliente de desenvolvimento.
