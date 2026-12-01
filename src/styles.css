@@ -310,7 +310,6 @@ button{color:inherit}
 .auth-top{display:flex;align-items:center;justify-content:space-between}
 .auth-logo .logo{color:#B8E400;font-size:30px;text-transform:uppercase;font-style:italic;letter-spacing:-1px}
 .auth-logo .logo-mark{background:transparent;color:#B8E400;width:46px;height:46px;border:2px solid rgba(11,27,58,.2);border-radius:50%}
-.auth-dots{display:flex;gap:8px}.auth-dots span{width:11px;height:11px;border-radius:50%;background:#E9ECF2}.auth-dots .active{background:#B8E400}
 .auth-hero{margin:auto 0 48px;max-width:700px;padding:70px 0 20px}
 .auth-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:#B8E400}
 .auth-hero h1{font-size:clamp(48px,7vw,88px);line-height:.98;letter-spacing:-3.5px;margin:18px 0 20px;color:#fff}
@@ -1085,7 +1084,7 @@ button{color:inherit}
 .timer-circle.done{background:#B8E400;color:#0B1B3A}
 
 .profile-register-choice{margin-top:8px}
-.bottom-nav-trainer{grid-template-columns:repeat(6,1fr)!important}
+.bottom-nav-trainer{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 .bottom-nav-student{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 
 @media(max-width:900px){
@@ -1101,7 +1100,6 @@ button{color:inherit}
 @media(max-width:680px){
   .today-exercise-list{margin-top:12px}
   .today-exercise-list>div{padding:8px}
-  .bottom-nav-trainer button{font-size:8px}
   .exercise-library-grid,.template-grid{grid-template-columns:1fr}
   .progress-student-table{overflow:auto}
   .progress-student-table .student-table-head,
@@ -1436,7 +1434,6 @@ button{color:inherit}
   .trainer-received-review-head{grid-template-columns:auto minmax(0,1fr)}
   .trainer-received-review-meta{grid-column:2;align-items:flex-start}
   .trainer-received-review>p{padding-left:0}
-  .bottom-nav-trainer button{font-size:7px}
 }
 
 
@@ -1475,10 +1472,6 @@ button{color:inherit}
 
 
 @media(max-width:680px){
-  .bottom-nav-student button{
-    min-width:0;
-    font-size:8px;
-  }
   .bottom-nav-student button span{
     max-width:100%;
     overflow:hidden;
@@ -1723,4 +1716,20 @@ button{color:inherit}
     height:44px;
     padding:0!important;
   }
+}
+
+.auth-form-card{margin-top:20px}
+.auth-form-card .auth-back{min-height:48px}
+.auth-form-card .input-wrap:focus-within{border-color:#B8E400}
+.auth-form-card .input-wrap input{min-width:0;font-size:16px}
+.auth-password-toggle{flex:0 0 48px;min-height:48px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:#E9ECF2}
+.auth-screen button:focus-visible,.bottom-nav button:focus-visible{outline:2px solid #B8E400;outline-offset:2px}
+.bottom-nav button.active:focus-visible{outline-color:#fff;outline-offset:-3px}
+
+@media(max-width:900px){
+  .bottom-nav button{min-height:48px;font-size:10px;line-height:1.1;min-width:0}
+}
+@media(max-width:360px){
+  .bottom-nav{left:8px;right:8px}
+  .bottom-nav-trainer button{font-size:9px}
 }

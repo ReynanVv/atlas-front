@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity, Apple, ArrowLeft, BarChart3, Bell, BookOpen, CalendarDays, Check,
-  ChevronDown, ChevronLeft, ChevronRight, CirclePlus, Clock3, Dumbbell, Flame, History,
+  ChevronDown, ChevronLeft, ChevronRight, CirclePlus, Clock3, Dumbbell, Eye, EyeOff, Flame, History,
   Home, LineChart, ListChecks, Lock, LogIn, LogOut, Mail, Menu, MessageCircle, MoreHorizontal, Pencil,
   Pause, Play, Plus, RotateCcw, Search, Send, Settings, Share2, SkipForward, Sparkles, Star, TimerReset, Trophy,
   Upload, Download, UserMinus, UserPlus, UserRound, UsersRound, Video, X, Zap
@@ -58,19 +58,33 @@ function Login({ onEnter }) {
   const [registerRole,setRegisterRole]=useState('trainer')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [showPassword,setShowPassword]=useState(false)
+  const formHeading=useRef(null)
 
-  const loginReal = async () => {
+  useEffect(()=>{if(mode!=='welcome')formHeading.current?.focus()},[mode])
+
+  const openMode = nextMode => {
+    setError('')
+    setShowPassword(false)
+    setMode(nextMode)
+  }
+
+  const loginReal = async event => {
+    event.preventDefault()
+    if(busy)return
     setBusy('login');setError('')
     try {
-      const data = await apiRequest('/auth/login', { method: 'POST', body: { email, password } })
+      const data = await apiRequest('/auth/login', { method: 'POST', body: { email:email.trim(), password } })
       onEnter(data.token, data.user)
     } catch (e) { setError(e.message) } finally { setBusy('') }
   }
 
-  const register = async () => {
+  const register = async event => {
+    event.preventDefault()
+    if(busy)return
     setBusy('register');setError('')
     try {
-      const data = await apiRequest('/auth/register', { method:'POST', body:{name,email,password,role:registerRole} })
+      const data = await apiRequest('/auth/register', { method:'POST', body:{name:name.trim(),email:email.trim(),password,role:registerRole} })
       onEnter(data.token,data.user)
     } catch(e) { setError(e.message) } finally { setBusy('') }
   }
@@ -78,35 +92,35 @@ function Login({ onEnter }) {
   return <div className="auth-screen">
     <div className="auth-decor auth-decor-left"></div><div className="auth-decor auth-decor-right"></div>
     <div className="auth-content">
-      <div className="auth-top"><div className="auth-logo"><Logo/></div><div className="auth-dots"><span className="active"></span><span></span><span></span></div></div>
-      <section className="auth-hero"><span className="auth-kicker">TREINE. ACOMPANHE. EVOLUA.</span><h1>Sustente sua força.<br/><em>Supere seus limites.</em></h1><p>Treinos, evolução e contato com seu treinador em uma experiência direta e feita para manter sua constância.</p></section>
+      <div className="auth-top"><div className="auth-logo"><Logo/></div></div>
+      {mode==='welcome'&&<section className="auth-hero"><span className="auth-kicker">TREINE. ACOMPANHE. EVOLUA.</span><h1>Sustente sua força.<br/><em>Supere seus limites.</em></h1><p>Treinos, evolução e contato com seu treinador em uma experiência direta e feita para manter sua constância.</p></section>}
 
       {mode==='welcome'&&<section className="auth-card">
-        <button className="auth-primary" onClick={()=>{setError('');setMode('login')}}>Entrar</button>
-        <button className="auth-outline auth-submit" onClick={()=>{setError('');setMode('register')}}>Criar conta</button>
+        <button className="auth-primary" onClick={()=>openMode('login')}>Entrar</button>
+        <button className="auth-outline auth-submit" onClick={()=>openMode('register')}>Criar conta</button>
         <small className="auth-brandline">Atlas · treino conectado</small>
       </section>}
 
-      {mode==='login'&&<section className="auth-card auth-form-card">
-        <button className="auth-back" onClick={()=>{setError('');setMode('welcome')}}><ArrowLeft size={17}/> Voltar</button>
-        <span className="eyebrow">Acessar sua conta</span><h2>Entrar no Atlas</h2><p>Use o e-mail e a senha cadastrados.</p>
-        {error&&<div className="auth-error">{error}</div>}
-        <label className="field-label">E-mail</label><div className="input-wrap"><Mail size={18}/><input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/></div>
-        <label className="field-label">Senha</label><div className="input-wrap"><Lock size={18}/><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha" onKeyDown={e=>{if(e.key==='Enter'&&email&&password&&!busy)loginReal()}}/></div>
-        <button className="auth-primary auth-submit" disabled={!email||!password||!!busy} onClick={loginReal}>{busy==='login'?'Entrando...':'Entrar'} <LogIn size={18}/></button>
-      </section>}
+      {mode==='login'&&<form className="auth-card auth-form-card" onSubmit={loginReal}>
+        <button type="button" className="auth-back" disabled={!!busy} onClick={()=>openMode('welcome')}><ArrowLeft size={17}/> Voltar</button>
+        <span className="eyebrow">Acessar sua conta</span><h2 ref={formHeading} tabIndex={-1}>Entrar no Atlas</h2><p>Use o e-mail e a senha cadastrados.</p>
+        {error&&<div className="auth-error" role="alert">{error}</div>}
+        <label className="field-label" htmlFor="auth-email">E-mail</label><div className="input-wrap"><Mail size={18}/><input id="auth-email" type="email" required autoCapitalize="none" spellCheck={false} autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/></div>
+        <label className="field-label" htmlFor="auth-password">Senha</label><div className="input-wrap"><Lock size={18}/><input id="auth-password" type={showPassword?'text':'password'} required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Sua senha"/><button type="button" className="auth-password-toggle" aria-label={showPassword?'Ocultar senha':'Mostrar senha'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
+        <button className="auth-primary auth-submit" type="submit" disabled={!!busy}>{busy==='login'?'Entrando...':'Entrar'} <LogIn size={18}/></button>
+      </form>}
 
-      {mode==='register'&&<section className="auth-card auth-form-card">
-        <button className="auth-back" onClick={()=>{setError('');setMode('welcome')}}><ArrowLeft size={17}/> Voltar</button>
-        <span className="eyebrow">Nova conta</span><h2>Criar conta</h2><p>Você poderá ativar o segundo perfil depois, na área do usuário.</p>
-        {error&&<div className="auth-error">{error}</div>}
-        <label className="field-label">Nome</label><div className="input-wrap"><UserRound size={18}/><input value={name} onChange={e=>setName(e.target.value)} placeholder="Seu nome"/></div>
-        <label className="field-label">E-mail</label><div className="input-wrap"><Mail size={18}/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/></div>
-        <label className="field-label">Senha</label><div className="input-wrap"><Lock size={18}/><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></div>
+      {mode==='register'&&<form className="auth-card auth-form-card" onSubmit={register}>
+        <button type="button" className="auth-back" disabled={!!busy} onClick={()=>openMode('welcome')}><ArrowLeft size={17}/> Voltar</button>
+        <span className="eyebrow">Nova conta</span><h2 ref={formHeading} tabIndex={-1}>Criar conta</h2><p>Você poderá ativar o segundo perfil depois, na área do usuário.</p>
+        {error&&<div className="auth-error" role="alert">{error}</div>}
+        <label className="field-label" htmlFor="auth-name">Nome</label><div className="input-wrap"><UserRound size={18}/><input id="auth-name" required autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Seu nome"/></div>
+        <label className="field-label" htmlFor="auth-email">E-mail</label><div className="input-wrap"><Mail size={18}/><input id="auth-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/></div>
+        <label className="field-label" htmlFor="auth-password">Senha</label><div className="input-wrap"><Lock size={18}/><input id="auth-password" type={showPassword?'text':'password'} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" autoComplete="new-password" minLength={8}/><button type="button" className="auth-password-toggle" aria-label={showPassword?'Ocultar senha':'Mostrar senha'} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
         <label className="field-label">Perfil inicial</label>
-        <div className="profile-register-choice"><button className={registerRole==='trainer'?'active':''} onClick={()=>setRegisterRole('trainer')}><UsersRound size={18}/> Treinador</button><button className={registerRole==='student'?'active':''} onClick={()=>setRegisterRole('student')}><UserRound size={18}/> Aluno</button></div>
-        <button className="auth-primary auth-submit" disabled={!name||!email||password.length<8||!!busy} onClick={register}>{busy==='register'?'Criando...':'Criar conta'} <ChevronRight size={18}/></button>
-      </section>}
+        <div className="profile-register-choice"><button type="button" className={registerRole==='trainer'?'active':''} aria-pressed={registerRole==='trainer'} onClick={()=>setRegisterRole('trainer')}><UsersRound size={18}/> Treinador</button><button type="button" className={registerRole==='student'?'active':''} aria-pressed={registerRole==='student'} onClick={()=>setRegisterRole('student')}><UserRound size={18}/> Aluno</button></div>
+        <button className="auth-primary auth-submit" type="submit" disabled={!!busy}>{busy==='register'?'Criando...':'Criar conta'} <ChevronRight size={18}/></button>
+      </form>}
     </div>
   </div>
 }
@@ -315,8 +329,8 @@ function SideNav({ profile, page, setPage }) {
 function BottomNav({ profile, page, setPage }) {
   const student = [['home', Home, 'Início'], ['trainers', UserPlus, 'Professores'], ['history', History, 'Histórico'], ['progress', LineChart, 'Evolução'], ['messages', MessageCircle, 'Chat']]
   const trainer = [['dashboard', BarChart3, 'Painel'], ['students', UsersRound, 'Alunos'], ['workouts', Dumbbell, 'Treinos'], ['reviews', Star, 'Avaliações'], ['library', BookOpen, 'Biblioteca'], ['messages', MessageCircle, 'Chat']]
-  return <nav className={`bottom-nav bottom-nav-${profile}`}>{(profile === 'student' ? student : trainer).map(([key, Icon, label]) =>
-    <button key={key} className={page === key ? 'active' : ''} onClick={() => setPage(key)}><Icon size={20}/><span>{label}</span></button>
+  return <nav aria-label="Navegação principal" className={`bottom-nav bottom-nav-${profile}`}>{(profile === 'student' ? student : trainer).map(([key, Icon, label]) =>
+    <button key={key} aria-current={page===key?'page':undefined} className={page === key ? 'active' : ''} onClick={() => setPage(key)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>
   )}</nav>
 }
 
