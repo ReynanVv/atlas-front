@@ -10,6 +10,7 @@ import { apiBlob, apiRequest, fileToDataUrl, readStoredToken, storeToken } from 
 import { initialsOf } from './lib/format.js'
 import { currentPrescription, workoutPrescriptions } from './lib/prescriptions.js'
 import { FeedbackProvider, useFeedback } from './ui/FeedbackProvider.jsx'
+import LoadingStatus from './ui/LoadingStatus.jsx'
 import atlasLogo from './img/logo.png'
 
 
@@ -707,6 +708,8 @@ function StudentProgress({ backend }) {
 
 function Messages({ trainer = false, token }) {
   const [contacts,setContacts]=useState([])
+  const [contactsLoading,setContactsLoading]=useState(true)
+  const conversationRequest=useRef(0)
   const [selectedId,setSelectedId]=useState('')
   const [conversation,setConversation]=useState(null)
   const [draft,setDraft]=useState('')
@@ -720,16 +723,26 @@ function Messages({ trainer = false, token }) {
       if(selectedId && !data.some(c=>c.id===selectedId)){setSelectedId('');setConversation(null)}
     }catch(e){setError(e.message)}
   }
-  useEffect(()=>{loadContacts()},[token])
+  useEffect(()=>{
+    setContactsLoading(true)
+    loadContacts().finally(()=>setContactsLoading(false))
+  },[token])
 
   const openContact=async(id)=>{
-    setSelectedId(id);setBusy('conversation');setError('')
-    try{setConversation(await apiRequest(`/messages/${id}`,{token}));await loadContacts()}
-    catch(e){setError(e.message)}finally{setBusy('')}
+    const request=++conversationRequest.current
+    setSelectedId(id);setConversation(null);setBusy('conversation');setError('')
+    try{
+      const data=await apiRequest(`/messages/${id}`,{token})
+      if(request===conversationRequest.current){setConversation(data);await loadContacts()}
+    }catch(e){
+      if(request===conversationRequest.current)setError(e.message)
+    }finally{
+      if(request===conversationRequest.current)setBusy('')
+    }
   }
 
   const sendMessage=async()=>{
-    if(!selectedId||!draft.trim())return
+    if(!selectedId||!draft.trim()||busy)return
     setBusy('send');setError('')
     try{
       await apiRequest(`/messages/${selectedId}`,{token,method:'POST',body:{body:draft.trim()}})
@@ -742,8 +755,8 @@ function Messages({ trainer = false, token }) {
   return <div className="page-stack chat-page"><section className="page-heading"><span className="eyebrow">Mensagens</span><h1>{trainer?'Converse com seus alunos':'Fale com seus treinadores'}</h1><p>Conversas persistidas no Atlas.</p></section>
     {error&&<div className="app-error-banner">{error}</div>}
     <div className="real-chat-layout">
-      <section className="panel chat-contact-panel"><h3>Conversas</h3>{contacts.length?<div className="chat-contact-list">{contacts.map(c=><button key={c.id} className={selectedId===c.id?'active':''} onClick={()=>openContact(c.id)}><Avatar initials={initialsOf(c.name)} size="sm" src={c.avatarUrl}/><div><strong>{c.name}</strong><small>{c.lastMessage||c.email}</small></div>{c.unreadCount>0&&<span className="chat-unread">{c.unreadCount}</span>}</button>)}</div>:<div className="empty-state compact-empty">Nenhum contato vinculado.</div>}</section>
-      <section className="panel conversation-panel">{selectedId?<>{busy==='conversation'&&!conversation?<div className="empty-state compact-empty">Carregando conversa...</div>:conversation?<><div className="conversation-head"><Avatar initials={initialsOf(conversation.contact?.trainerId===selectedId?conversation.contact?.trainerName:conversation.contact?.studentName)} size="sm"/><strong>{contacts.find(c=>c.id===selectedId)?.name}</strong></div><div className="conversation-messages">{conversation.messages.length?conversation.messages.map(m=><div key={m.id} className={`chat-bubble ${m.senderId===selectedId?'received':'sent'}`}><span>{m.body}</span><small>{new Date(m.createdAt).toLocaleString('pt-BR')}</small></div>):<div className="empty-state compact-empty">Envie a primeira mensagem.</div>}</div><div className="message-composer"><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey)sendMessage()}} placeholder="Escreva uma mensagem"/><button className="send-btn" disabled={!draft.trim()||busy==='send'} onClick={sendMessage}><Send size={18}/></button></div></>:null}</>:<div className="empty-state"><MessageCircle size={34}/><h3>Selecione uma conversa</h3><p>Escolha um aluno ou treinador ao lado.</p></div>}</section>
+      <section className="panel chat-contact-panel"><h3>Conversas</h3>{contactsLoading?<LoadingStatus variant="list">Carregando conversas…</LoadingStatus>:contacts.length?<div className="chat-contact-list">{contacts.map(c=><button key={c.id} className={selectedId===c.id?'active':''} disabled={busy==='send'} onClick={()=>openContact(c.id)}><Avatar initials={initialsOf(c.name)} size="sm" src={c.avatarUrl}/><div><strong>{c.name}</strong><small>{c.lastMessage||c.email}</small></div>{c.unreadCount>0&&<span className="chat-unread">{c.unreadCount}</span>}</button>)}</div>:<div className="empty-state compact-empty">Nenhum contato vinculado.</div>}</section>
+      <section className="panel conversation-panel">{selectedId?<>{busy==='conversation'&&!conversation?<LoadingStatus variant="conversation">Carregando conversa…</LoadingStatus>:conversation?<><div className="conversation-head"><Avatar initials={initialsOf(conversation.contact?.trainerId===selectedId?conversation.contact?.trainerName:conversation.contact?.studentName)} size="sm"/><strong>{contacts.find(c=>c.id===selectedId)?.name}</strong></div><div className="conversation-messages">{conversation.messages.length?conversation.messages.map(m=><div key={m.id} className={`chat-bubble ${m.senderId===selectedId?'received':'sent'}`}><span>{m.body}</span><small>{new Date(m.createdAt).toLocaleString('pt-BR')}</small></div>):<div className="empty-state compact-empty">Envie a primeira mensagem.</div>}</div><div className="message-composer"><input value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey)sendMessage()}} placeholder="Escreva uma mensagem"/><button className="send-btn" disabled={!draft.trim()||busy==='send'} aria-label={busy==='send'?'Enviando mensagem':'Enviar mensagem'} onClick={sendMessage}>{busy==='send'?<span className="loading-spinner" aria-hidden="true"/>:<Send size={18}/>}</button></div></>:null}</>:<div className="empty-state"><MessageCircle size={34}/><h3>Selecione uma conversa</h3><p>Escolha um aluno ou treinador ao lado.</p></div>}</section>
     </div>
   </div>
 }
@@ -878,7 +891,7 @@ function PublicTrainers({ token, backend, refreshBackend }) {
     <section className="page-heading"><span className="eyebrow">Descobrir</span><h1>Professores</h1><p>Compare avaliações, conheça os perfis públicos e envie uma solicitação de vínculo.</p></section>
     {error&&<div className="app-error-banner">{error}</div>}
     <div className="search-box"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar professor"/></div>
-    {loading?<section className="panel empty-state"><UsersRound size={34}/><h3>Atualizando professores...</h3><p>Buscando os perfis públicos mais recentes.</p></section>:filtered.length?<div className="trainer-directory">{filtered.map(t=>{
+    {loading?<LoadingStatus variant="list" className="panel">Carregando professores…</LoadingStatus>:filtered.length?<div className="trainer-directory">{filtered.map(t=>{
       const pending=t.requestStatus==='pending'
       return <article className="panel trainer-public-card" key={t.id}>
         <button className="trainer-public-main" onClick={()=>openProfile(t)}>
@@ -902,7 +915,7 @@ function PublicTrainers({ token, backend, refreshBackend }) {
 
     {profileTrainer&&<div className="modal-backdrop" onClick={()=>busy!=='review'&&setProfileTrainer(null)}><div className="trainer-profile-modal" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" disabled={busy==='review'} onClick={()=>setProfileTrainer(null)}><X size={18}/></button>
-      {profileLoading?<div className="empty-state"><UsersRound size={30}/><h3>Carregando perfil...</h3></div>:profileData&&<>
+      {profileLoading?<LoadingStatus variant="list">Carregando perfil…</LoadingStatus>:profileData&&<>
         <section className="trainer-profile-hero"><Avatar initials={initialsOf(profileData.trainer.name)} size="lg" src={profileData.trainer.avatarUrl}/><div><span className="eyebrow">Perfil público</span><h2>{profileData.trainer.name}</h2><p>{profileData.trainer.email}</p><RatingSummary average={profileData.trainer.ratingAverage} count={profileData.trainer.ratingCount}/></div></section>
         <section className="trainer-review-section"><div className="panel-head"><div><h3>Avaliações dos alunos</h3><p>Notas de alunos que já concluíram sessões com este professor.</p></div></div>
           {profileData.reviews.length?<div className="public-review-list">{profileData.reviews.map(review=><article key={review.id}><div className="public-review-head"><Avatar initials={initialsOf(review.studentName)} size="sm" src={review.studentAvatarUrl}/><div><strong>{review.studentName}</strong><div className="review-stars">{[1,2,3,4,5].map(star=><Star key={star} size={13} fill={star<=review.rating?'currentColor':'none'}/>)}</div></div><small>{new Date(review.updatedAt||review.createdAt).toLocaleDateString('pt-BR')}</small></div>{review.comment&&<p>{review.comment}</p>}</article>)}</div>:<div className="empty-state compact-empty">Este professor ainda não recebeu avaliações.</div>}
@@ -938,7 +951,7 @@ function TrainerReviews({ token }) {
     <section className="page-heading"><span className="eyebrow">Reputação</span><h1>Avaliações recebidas</h1><p>Acompanhe a percepção dos alunos que já concluíram sessões com você.</p></section>
     {error&&<div className="app-error-banner">{error}</div>}
 
-    {loading?<section className="panel empty-state"><Star size={34}/><h3>Carregando avaliações...</h3><p>Atualizando sua nota e os comentários mais recentes.</p></section>:<>
+    {loading?<LoadingStatus variant="list" className="panel">Carregando avaliações…</LoadingStatus>:<>
       <div className="trainer-review-summary-grid">
         <section className="panel trainer-rating-overview">
           <span className="eyebrow">Nota geral</span>
@@ -1233,7 +1246,7 @@ function StudentDetail({ setPage, backend, studentId, token, refreshBackend }) {
 
     {tab==='history'&&<section className="panel no-pad"><div className="history-list">{workouts.filter(w=>w.latestSession).length?workouts.filter(w=>w.latestSession).map(w=><div className="history-row detail-history" key={w.id}><div className="history-date">{new Date(w.latestSession.completedAt||w.latestSession.startedAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).toUpperCase()}</div><div className="history-main"><strong>{w.name}</strong><small>{w.model}</small></div><Badge tone={w.latestSession.completedAt?'green':'light'}>{w.latestSession.completedAt?'Realizado':'Em andamento'}</Badge></div>):<div className="empty-state">Nenhuma sessão registrada.</div>}</div></section>}
 
-    {tab==='progress'&&<section className="page-stack nested-stack">{busy==='progress'&&!progress?<section className="panel empty-state">Carregando evolução...</section>:<>
+    {tab==='progress'&&<section className="page-stack nested-stack">{busy==='progress'&&!progress?<LoadingStatus variant="list" className="panel">Carregando evolução…</LoadingStatus>:<>
       <div className="stats-grid"><StatCard icon={Trophy} label="Concluídos" value={p.summary?.completedWorkouts||0}/><StatCard icon={Activity} label="Volume total" value={Math.round(Number(p.summary?.totalVolume||0)).toLocaleString('pt-BR')}/><StatCard icon={Dumbbell} label="Carga máxima" value={`${Number(p.summary?.maxWeight||0).toFixed(1)} kg`}/></div>
       <section className="panel"><div className="panel-head"><div><h3>Volume por treino</h3><p>Frequência e carga registradas.</p></div><LineChart size={20}/></div>{p.sessions?.length?<div className="progress-bars">{p.sessions.slice(-12).map(x=><div className="progress-bar-row" key={x.id}><span>{new Date(x.completedAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span><div><i style={{width:`${Math.max(4,Number(x.volume||0)/maxVolume*100)}%`}}></i></div><strong>{Math.round(Number(x.volume||0))}</strong></div>)}</div>:<div className="empty-state compact-empty">Sem dados de treino concluído.</div>}</section>
       <section className="panel"><div className="panel-head"><div><h3>Carga máxima ao longo do tempo</h3><p>Maior carga por sessão concluída.</p></div><Dumbbell size={20}/></div>{p.sessions?.length?<div className="progress-bars max-load-bars">{p.sessions.slice(-12).map(x=><div className="progress-bar-row" key={'trainer-load-'+x.id}><span>{new Date(x.completedAt).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span><div><i style={{width:`${Math.max(4,Number(x.maxWeight||0)/maxSessionWeight*100)}%`}}></i></div><strong>{Number(x.maxWeight||0).toFixed(1)} kg</strong></div>)}</div>:<div className="empty-state compact-empty">Sem dados de carga.</div>}</section>
@@ -1272,7 +1285,7 @@ function ExerciseLibrary({ setPage, token }) {
   const [form,setForm]=useState({name:'',category:'',muscleGroups:'',description:'',videoUrl:'',videoFile:null})
   const [videoSrc,setVideoSrc]=useState('')
   const [videoTitle,setVideoTitle]=useState('')
-  const [busy,setBusy]=useState('')
+  const [busy,setBusy]=useState('load')
   const [error,setError]=useState('')
   const feedback=useFeedback()
 
@@ -1285,13 +1298,14 @@ function ExerciseLibrary({ setPage, token }) {
   const play=async(ex)=>{setError('');try{if(videoSrc.startsWith('blob:'))URL.revokeObjectURL(videoSrc);if(ex.videoUrl){setVideoSrc(ex.videoUrl);setVideoTitle(ex.name);return}if(ex.hasUploadedVideo){const blob=await apiBlob(`/exercises/${ex.id}/video`,token);setVideoSrc(URL.createObjectURL(blob));setVideoTitle(ex.name)}}catch(e){setError(e.message)}}
   const remove=async id=>{setBusy(id);setError('');try{await apiRequest(`/exercises/${id}`,{token,method:'DELETE'});await load();feedback.success('Exercício removido','O item saiu da sua biblioteca.',{key:'exercise-removed'})}catch(e){setError(e.message)}finally{setBusy('')}}
   const display=source==='personal'?items:externalItems
+  const loading=busy===(source==='personal'?'load':'external')
 
   return <div className="page-stack">
     <section className="page-heading action-heading"><div><span className="eyebrow">Biblioteca</span><h1>Exercícios</h1><p>Use sua biblioteca pessoal ou consulte exercícios externos em português.</p></div><button className="primary-btn" onClick={()=>setModal(true)}><Plus size={18}/> Novo exercício</button></section>
     {error&&<div className="app-error-banner">{error}</div>}
     <div className="tabs library-source-tabs"><button className={source==='personal'?'active':''} onClick={()=>setSource('personal')}>Pessoal</button><button className={source==='external'?'active':''} onClick={()=>setSource('external')}>Externa · wger</button></div>
     <section className="panel exercise-filter-panel"><div className="exercise-filter-grid"><div className="search-box"><Search size={18}/><input value={filters.name} onChange={e=>setFilters(v=>({...v,name:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&(source==='personal'?load():loadExternal())} placeholder="Nome do exercício"/></div>{source==='personal'&&<><input value={filters.category} onChange={e=>setFilters(v=>({...v,category:e.target.value}))} placeholder="Categoria"/><input value={filters.muscle} onChange={e=>setFilters(v=>({...v,muscle:e.target.value}))} placeholder="Grupo muscular"/></>}<button className="secondary-btn compact" onClick={()=>source==='personal'?load():loadExternal()} disabled={busy==='load'||busy==='external'}>{busy==='load'||busy==='external'?'Buscando...':'Buscar'}</button></div></section>
-    {display.length?<div className="exercise-library-grid">{display.map(ex=><article className="panel exercise-library-card" key={ex.id}><div className="panel-head"><div><h3>{ex.name}</h3><p>{source==='external'?'Biblioteca externa · wger':ex.category || 'Sem categoria'}</p></div>{source==='personal'&&<button className="remove-btn" disabled={busy===ex.id} onClick={()=>remove(ex.id)}><X size={16}/></button>}</div>{ex.imageUrl&&<img className="external-exercise-image" src={ex.imageUrl} alt=""/>}<div className="muscle-tags">{(ex.muscleGroups||[]).slice(0,6).map(m=><span key={m}>{m}</span>)}</div><p className="exercise-description">{ex.description || 'Sem descrição.'}</p><div className="exercise-card-actions">{(ex.videoUrl||ex.hasUploadedVideo)&&<button className="secondary-btn compact" onClick={()=>play(ex)}><Video size={16}/> Ver vídeo</button>}<button className="text-btn" onClick={()=>setPage('builder')}>Usar em treino <ChevronRight size={15}/></button></div></article>)}</div>:<section className="panel empty-state"><BookOpen size={34}/><h3>Nenhum exercício encontrado</h3><p>{source==='external'?'Tente outra busca na biblioteca externa.':'Cadastre o primeiro exercício ou ajuste os filtros.'}</p></section>}
+    {loading&&!display.length?<LoadingStatus variant="list" className="panel">Carregando exercícios…</LoadingStatus>:display.length?<div className="exercise-library-grid">{display.map(ex=><article className="panel exercise-library-card" key={ex.id}><div className="panel-head"><div><h3>{ex.name}</h3><p>{source==='external'?'Biblioteca externa · wger':ex.category || 'Sem categoria'}</p></div>{source==='personal'&&<button className="remove-btn" disabled={busy===ex.id} onClick={()=>remove(ex.id)}><X size={16}/></button>}</div>{ex.imageUrl&&<img className="external-exercise-image" src={ex.imageUrl} alt=""/>}<div className="muscle-tags">{(ex.muscleGroups||[]).slice(0,6).map(m=><span key={m}>{m}</span>)}</div><p className="exercise-description">{ex.description || 'Sem descrição.'}</p><div className="exercise-card-actions">{(ex.videoUrl||ex.hasUploadedVideo)&&<button className="secondary-btn compact" onClick={()=>play(ex)}><Video size={16}/> Ver vídeo</button>}<button className="text-btn" onClick={()=>setPage('builder')}>Usar em treino <ChevronRight size={15}/></button></div></article>)}</div>:<section className="panel empty-state"><BookOpen size={34}/><h3>Nenhum exercício encontrado</h3><p>{source==='external'?'Tente outra busca na biblioteca externa.':'Cadastre o primeiro exercício ou ajuste os filtros.'}</p></section>}
     {modal&&<div className="modal-backdrop" onClick={()=>setModal(false)}><div className="standard-modal exercise-create-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setModal(false)}><X size={18}/></button><div className="modal-icon"><Dumbbell size={23}/></div><h2>Novo exercício</h2><label className="field-label">Nome</label><input value={form.name} onChange={e=>setForm(v=>({...v,name:e.target.value}))}/><label className="field-label">Categoria</label><input value={form.category} onChange={e=>setForm(v=>({...v,category:e.target.value}))}/><label className="field-label">Grupos musculares</label><input value={form.muscleGroups} onChange={e=>setForm(v=>({...v,muscleGroups:e.target.value}))}/><label className="field-label">Descrição</label><textarea value={form.description} onChange={e=>setForm(v=>({...v,description:e.target.value}))}/><label className="field-label">URL de vídeo (opcional)</label><input value={form.videoUrl} onChange={e=>setForm(v=>({...v,videoUrl:e.target.value}))}/><label className="video-upload-field"><Upload size={18}/><span>{form.videoFile?form.videoFile.name:'Ou enviar vídeo próprio (até 8 MB)'}</span><input type="file" accept="video/*" onChange={e=>setForm(v=>({...v,videoFile:e.target.files?.[0]||null}))}/></label><button className="primary-btn full" disabled={!form.name.trim()||busy==='save'} onClick={submit}>{busy==='save'?'Salvando...':'Salvar exercício'} <Check size={17}/></button></div></div>}
     {videoSrc&&<div className="modal-backdrop" onClick={()=>{if(videoSrc.startsWith('blob:'))URL.revokeObjectURL(videoSrc);setVideoSrc('')}}><div className="video-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>{if(videoSrc.startsWith('blob:'))URL.revokeObjectURL(videoSrc);setVideoSrc('')}}><X size={18}/></button><h3>{videoTitle}</h3><video src={videoSrc} controls playsInline/></div></div>}
   </div>
@@ -1316,7 +1330,7 @@ function Workouts({ setPage, token, backend, onOpenBuilder, onEditWorkout }) {
   return <div className="page-stack"><section className="page-heading action-heading"><div><span className="eyebrow">Prescrição</span><h1>Treinos & templates</h1><p>Monte planos livres com quantas prescrições forem necessárias.</p></div><div className="heading-actions">{tab==='templates'&&<button className="secondary-btn" onClick={()=>setPage('templateBuilder')}><Plus size={18}/> Novo template</button>}<button className="primary-btn" onClick={()=>onOpenBuilder('')}><Plus size={18}/> Criar treino</button></div></section>
     {error&&<div className="app-error-banner">{error}</div>}
     <div className="tabs"><button className={tab==='workouts'?'active':''} onClick={()=>setTab('workouts')}>Treinos prescritos</button><button className={tab==='templates'?'active':''} onClick={()=>setTab('templates')}>Templates</button></div>
-    {tab==='workouts'?<><div className="toolbar workout-filters"><div className="search-box grow"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por treino ou aluno"/></div><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Todas as situações</option><option>A vencer</option><option>Vencido</option><option>Realizado</option></select></div><section className="panel no-pad"><div className="workout-table"><div className="workout-table-head"><span>Treino</span><span>Aluno</span><span>Rotina</span><span>Prescrições</span><span>Status</span><span></span></div>{filtered.map(w=><div className="workout-table-row" key={w.id}><div><span className="workout-icon"><Dumbbell size={18}/></span><div><strong>{w.name}</strong><small>Plano de treino</small></div></div><span>{w.student}</span><span>{w.routine}</span><strong>{w.prescriptionCount}</strong><Badge tone={toneFor(w.status)}>{w.status}</Badge><button disabled={w.hasStarted} title={w.hasStarted?'Treinos já iniciados não podem ser editados.':'Editar treino'} onClick={()=>onEditWorkout(w.id)}><Pencil size={17}/></button></div>)}{!filtered.length&&<div className="empty-state">Nenhum treino prescrito ainda.</div>}</div></section></>:<section className="template-grid">{busy==='templates'&&!templates.length?<div className="panel empty-state">Carregando templates...</div>:templates.length?templates.map(t=><article className="panel template-card" key={t.id}><div className="panel-head"><div><h3>{t.name}</h3><p>{t.description||'Sem descrição'}</p></div><button className="remove-btn" disabled={busy===t.id} onClick={()=>removeTemplate(t.id)}><X size={16}/></button></div><div className="template-meta"><span><ListChecks size={15}/>{t.prescriptions?.length||1} prescrições</span><span><Dumbbell size={15}/>{(t.prescriptions||[{exercises:t.exercises||[]}]).reduce((sum,p)=>sum+(p.exercises?.length||0),0)} exercícios</span></div><div className="template-actions"><button className="primary-btn compact" onClick={()=>onOpenBuilder(t.id)}>Usar template</button></div></article>):<div className="panel empty-state"><ListChecks size={34}/><h3>Nenhum template criado</h3><p>Crie um plano completo reutilizável com suas prescrições separadas.</p><button className="primary-btn" onClick={()=>setPage('templateBuilder')}><Plus size={17}/> Criar template</button></div>}</section>}
+    {tab==='workouts'?<><div className="toolbar workout-filters"><div className="search-box grow"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por treino ou aluno"/></div><select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">Todas as situações</option><option>A vencer</option><option>Vencido</option><option>Realizado</option></select></div><section className="panel no-pad"><div className="workout-table"><div className="workout-table-head"><span>Treino</span><span>Aluno</span><span>Rotina</span><span>Prescrições</span><span>Status</span><span></span></div>{filtered.map(w=><div className="workout-table-row" key={w.id}><div><span className="workout-icon"><Dumbbell size={18}/></span><div><strong>{w.name}</strong><small>Plano de treino</small></div></div><span>{w.student}</span><span>{w.routine}</span><strong>{w.prescriptionCount}</strong><Badge tone={toneFor(w.status)}>{w.status}</Badge><button disabled={w.hasStarted} title={w.hasStarted?'Treinos já iniciados não podem ser editados.':'Editar treino'} onClick={()=>onEditWorkout(w.id)}><Pencil size={17}/></button></div>)}{!filtered.length&&<div className="empty-state">Nenhum treino prescrito ainda.</div>}</div></section></>:<section className="template-grid">{busy==='templates'&&!templates.length?<LoadingStatus variant="list" className="panel">Carregando templates…</LoadingStatus>:templates.length?templates.map(t=><article className="panel template-card" key={t.id}><div className="panel-head"><div><h3>{t.name}</h3><p>{t.description||'Sem descrição'}</p></div><button className="remove-btn" disabled={busy===t.id} onClick={()=>removeTemplate(t.id)}><X size={16}/></button></div><div className="template-meta"><span><ListChecks size={15}/>{t.prescriptions?.length||1} prescrições</span><span><Dumbbell size={15}/>{(t.prescriptions||[{exercises:t.exercises||[]}]).reduce((sum,p)=>sum+(p.exercises?.length||0),0)} exercícios</span></div><div className="template-actions"><button className="primary-btn compact" onClick={()=>onOpenBuilder(t.id)}>Usar template</button></div></article>):<div className="panel empty-state"><ListChecks size={34}/><h3>Nenhum template criado</h3><p>Crie um plano completo reutilizável com suas prescrições separadas.</p><button className="primary-btn" onClick={()=>setPage('templateBuilder')}><Plus size={17}/> Criar template</button></div>}</section>}
   </div>
 }
 
@@ -1439,15 +1453,23 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
   const [page,setPage]=useState('home')
   const [backend,setBackend]=useState(emptyBackend)
   const [backendError,setBackendError]=useState('')
+  const [loadedScope,setLoadedScope]=useState('')
+  const backendRequest=useRef(0)
   const [selectedStudentId,setSelectedStudentId]=useState('')
   const [selectedWorkoutId,setSelectedWorkoutId]=useState('')
   const [selectedTemplateId,setSelectedTemplateId]=useState('')
   const [selectedPrescriptionId,setSelectedPrescriptionId]=useState('')
 
+  const scopeFor=(sessionToken, account)=>JSON.stringify([sessionToken,account.id,account.role])
+  const backendScope=token&&user?scopeFor(token,user):''
+  const backendReady=loadedScope===backendScope
+  const usesBackend=!['account','messages','reviews','library'].includes(page)
   const profile = user?.role === 'trainer' ? 'trainer' : 'student'
 
   const refreshBackend = async (nextToken = token, nextUser = user) => {
     if (!nextToken || !nextUser) return
+    const request=++backendRequest.current
+    const scope=scopeFor(nextToken,nextUser)
     setBackendError('')
     try {
       if (nextUser.role === 'trainer') {
@@ -1459,6 +1481,7 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
           apiRequest('/templates',{token:nextToken}),
           apiRequest('/trainer/dashboard',{token:nextToken}),
         ])
+        if(request!==backendRequest.current)return
         setBackend({ invitations, students:studentsData, workouts, availability:[], exercises, templates, progress:null, dashboard, publicTrainers:[] })
       } else {
         const [invitations, availabilityData, workouts, progress, publicTrainers] = await Promise.all([
@@ -1468,10 +1491,12 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
           apiRequest('/progress/me',{token:nextToken}),
           apiRequest('/trainers/public',{token:nextToken}),
         ])
+        if(request!==backendRequest.current)return
         setBackend({ invitations, students:[], workouts, availability:availabilityData.days || [], exercises:[], templates:[], progress, dashboard:null, publicTrainers })
       }
+      setLoadedScope(scope)
     } catch (e) {
-      setBackendError(e.message)
+      if(request===backendRequest.current)setBackendError(e.message)
     }
   }
 
@@ -1500,6 +1525,7 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
   },[token,user?.id,user?.role])
 
   const handleLogin=(nextToken,nextUser)=>{
+    backendRequest.current+=1;setLoadedScope('');setBackendError('')
     storeToken(nextToken);setToken(nextToken);setUser(nextUser);setBackend(emptyBackend)
     setPage(nextUser.role==='trainer'?'dashboard':'home')
     apiRequest('/me',{token:nextToken}).then(data=>{
@@ -1512,7 +1538,10 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
   }
 
   const handleUserChange=nextUser=>{
-    setUser(nextUser);setBackend(emptyBackend);setSelectedStudentId('');setSelectedWorkoutId('');setSelectedPrescriptionId('');setSelectedTemplateId('')
+    if(nextUser.role!==user.role){
+      setLoadedScope('');setBackend(emptyBackend)
+    }
+    setUser(nextUser);setSelectedStudentId('');setSelectedWorkoutId('');setSelectedPrescriptionId('');setSelectedTemplateId('')
     setPage(nextUser.role==='trainer'?'dashboard':'home')
     refreshBackend(token,nextUser)
   }
@@ -1524,13 +1553,14 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
 
   const logout=()=>{
     const currentToken=token
+    backendRequest.current+=1;setLoadedScope('');setBackendError('')
     storeToken('');setToken('');setUser(null);setBackend(emptyBackend)
     setSelectedStudentId('');setSelectedWorkoutId('');setSelectedPrescriptionId('');setSelectedTemplateId('');setPage('home')
     if(currentToken)apiRequest('/auth/logout',{token:currentToken,method:'POST'}).catch(()=>{})
   }
 
   if(inviteToken)return <InviteOnboarding key={inviteToken} inviteToken={inviteToken} onComplete={handleLogin} onDismissInvite={onDismissInvite}/>
-  if(restoringSession)return <div className="auth-screen session-restore-screen"><div className="session-restore-card"><Logo/><span className="eyebrow">Atlas</span><h2>Restaurando sua sessão...</h2><p>Validando seu acesso.</p></div></div>
+  if(restoringSession)return <div className="auth-screen session-restore-screen"><div className="session-restore-card"><Logo/><span className="eyebrow">Atlas</span><LoadingStatus>Restaurando sua sessão…</LoadingStatus></div></div>
   if(!token||!user)return <Login onEnter={handleLogin}/>
 
   let content
@@ -1559,7 +1589,14 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
   return <div className={`app-shell ${immersiveWorkout?'workout-immersive-shell':''}`}>
     {!immersiveWorkout&&<Topbar profile={profile} user={user} token={token} onUserChange={handleUserChange} onOpenAccount={()=>setPage('account')}/>}
     {!immersiveWorkout&&<SideNav profile={profile} page={page} setPage={setPage}/>}
-    <main key={page} className={immersiveWorkout?'app-main workout-immersive-main':'app-main'}>{backendError&&<div className="app-error-banner">{backendError}</div>}{content}</main>
+    <main key={page} className={immersiveWorkout?'app-main workout-immersive-main':'app-main'}>{usesBackend&&!backendReady
+      ? backendError
+        ? <section className="panel loading-retry">
+          <div className="app-error-banner" role="alert">{backendError}</div>
+          <button className="secondary-btn" onClick={()=>refreshBackend()}>Tentar novamente</button>
+        </section>
+        : <LoadingStatus variant="dashboard">Carregando seus dados…</LoadingStatus>
+      : <>{usesBackend&&backendError&&<div className="app-error-banner" role="alert">{backendError}</div>}{content}</>}</main>
     {!immersiveWorkout&&<BottomNav profile={profile} page={page} setPage={setPage}/>}
   </div>
 }

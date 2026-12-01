@@ -54,7 +54,13 @@ export default function App() {
         <StatusBar style="dark" />
         <AtlasScreens requestAtlas={requestAtlas} readSession={readSession} writeSession={writeSession}
           shareInvite={shareInvite} copyInvite={Clipboard.setStringAsync} invite={invite} dismissInvite={() => setInvite('')}
-          dom={{ style: styles.screen, containerStyle: styles.screen, matchContents: false }} />
+          dom={{
+            style: styles.screen,
+            containerStyle: styles.screen,
+            matchContents: false,
+            overScrollMode: 'never',
+            bounces: false,
+          }} />
       </SafeAreaView>
     </SafeAreaProvider>
   )
