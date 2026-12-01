@@ -1,16 +1,16 @@
 # Atlas para Android
 
-Aplicativo React Native com Expo SDK 54. O APK abaixo requer Android 7 (API 24) ou mais recente e um processador ARM64 ou x86-64. O app usa a API dedicada do Atlas por HTTPS e guarda o token no Android Keystore via Expo SecureStore. A interface web continua no diretório raiz. A entrada Android segue a tela de boas-vindas da web em [src/App.jsx](../src/App.jsx) e [src/styles.css](../src/styles.css), com acesso ao formulário depois de tocar em **Entrar**.
+Aplicativo React Native com Expo SDK 54. O APK abaixo requer Android 7 (API 24) ou mais recente e um processador ARM64 ou x86-64. O app usa a API dedicada do Atlas por HTTPS e guarda o token no Android Keystore via Expo SecureStore. O Android carrega os mesmos componentes, estilos e assets da interface web em um componente DOM do Expo. A sessão, o compartilhamento de convites e as requisições à API são integrados ao runtime nativo. Tanto o APK quanto o modo Expo Go carregam o código da branch.
 
 ## Fluxo de teste
 
 1. Crie uma conta de treinador no app e gere um convite. Compartilhe pelo menu nativo do Android.
-2. No app do aluno, abra o link `atlas://convite` ou cole o link web do convite em **Tenho um convite**. Uma conta nova é vinculada no cadastro. Para uma conta existente, entre e confirme o aceite.
+2. No app do aluno, abra o link `atlas://convite` em um APK ou cliente de desenvolvimento que registre esse esquema. Uma conta nova é vinculada no cadastro. Para uma conta existente, entre e confirme o aceite.
 3. No perfil de aluno, salve os dias disponíveis. No perfil de treinador, atualize seus alunos e monte o treino. Adicione as prescrições, os dias disponíveis e os exercícios.
 4. No aluno, atualize os treinos, abra uma prescrição e inicie a execução. Registre cada série e conclua a prescrição. Para interromper, use **Pausar e voltar** e retome depois.
 5. Em **Conta**, alterne entre perfis já associados à conta ou saia do app.
 
-O convite compartilhado contém o link nativo e o link web oficial. Alguns apps de mensagens tornam clicável apenas o link HTTPS. Nesses casos o aluno pode colar esse link no Atlas para aceitar pelo Android.
+O botão **Compartilhar convite** abre o menu de compartilhamento do Android com o link oficial. O fluxo também pode ser aberto no APK de teste por meio do comando de link nativo abaixo.
 
 ## Gerar o APK
 
@@ -41,7 +41,7 @@ Para validar a abertura do convite no emulador, substitua `CODIGO` pelo token do
 adb shell am start -a android.intent.action.VIEW -d 'atlas://convite?invite=CODIGO' com.atlas.treinos
 ```
 
-Mensagens, biblioteca, templates, edição de treino, histórico detalhado, dashboard e notificações ainda estão disponíveis no web. O app Android cobre o fluxo de convite, prescrição e execução.
+O Android e o navegador usam a mesma navegação e os mesmos fluxos da interface compartilhada.
 
 ## Abrir pelo Expo Go no emulador
 
@@ -59,7 +59,7 @@ adb reverse tcp:8086 tcp:8086
 adb shell am start -a android.intent.action.VIEW -d 'exp://127.0.0.1:8086' -p host.exp.exponent
 ```
 
-Use esse modo para conferir a interface e o formulário de convite. Para testar a abertura de `atlas://convite` pelo Android, use o APK ou o cliente de desenvolvimento.
+Use esse modo para conferir a interface da branch no emulador. Para testar a abertura de `atlas://convite` pelo Android, use o APK ou o cliente de desenvolvimento.
 
 ## Desenvolvimento no Windows com Fast Refresh
 

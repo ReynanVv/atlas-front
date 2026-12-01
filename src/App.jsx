@@ -15,7 +15,7 @@ import atlasLogo from './img/logo.png'
 
 function Logo({ compact = false }) {
   return <div className={`logo ${compact ? 'compact' : ''}`}>
-    <img className="logo-image" src={atlasLogo} alt="Atlas"/>
+    <img className="logo-image" src={typeof atlasLogo === 'string' ? atlasLogo : atlasLogo.uri} alt="Atlas"/>
   </div>
 }
 
@@ -128,7 +128,7 @@ function Login({ onEnter }) {
   </div>
 }
 
-function InviteOnboarding({ inviteToken, onComplete }) {
+function InviteOnboarding({ inviteToken, onComplete, onDismissInvite }) {
   const [invite,setInvite]=useState(null)
   const [stage,setStage]=useState('loading')
   const [name,setName]=useState('')
@@ -182,13 +182,14 @@ function InviteOnboarding({ inviteToken, onComplete }) {
     setBusy(true);setError('')
     try{
       await apiRequest('/availability',{token:auth.token,method:'PUT',body:{days}})
-      window.history.replaceState({},'',window.location.pathname)
+      if(onDismissInvite)onDismissInvite()
+      else window.history.replaceState({},'',window.location.pathname)
       onComplete(auth.token,auth.user)
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
 
   if(stage==='loading')return <div className="auth-screen invite-onboarding"><div className="invite-flow-card"><Logo/><div className="invite-loading"><span className="eyebrow">Convite Atlas</span><h1>Carregando convite...</h1><p>Estamos preparando seu acesso.</p></div></div></div>
-  if(stage==='error')return <div className="auth-screen invite-onboarding"><div className="invite-flow-card"><Logo/><div className="auth-error">{error}</div><h2>Não foi possível abrir este convite</h2><p>Peça ao treinador um novo link.</p><button className="auth-primary" onClick={()=>window.location.href=window.location.pathname}>Voltar ao Atlas</button></div></div>
+  if(stage==='error')return <div className="auth-screen invite-onboarding"><div className="invite-flow-card"><Logo/><div className="auth-error">{error}</div><h2>Não foi possível abrir este convite</h2><p>Peça ao treinador um novo link.</p><button className="auth-primary" onClick={onDismissInvite || (()=>window.location.href=window.location.pathname)}>Voltar ao Atlas</button></div></div>
 
   return <div className="auth-screen invite-onboarding">
     <div className="invite-flow-card">
@@ -1030,7 +1031,7 @@ function TrainerDashboard({ setPage, user, token, backend, onOpenStudent }) {
   </div>
 }
 
-function Students({ setPage, token, backend, refreshBackend, onOpenStudent }) {
+function Students({ setPage, token, backend, refreshBackend, onOpenStudent, onShareInvite, onCopyInvite }) {
   const [invite, setInvite] = useState(false)
   const [busy,setBusy]=useState(false)
   const [requestBusy,setRequestBusy]=useState('')
@@ -1107,13 +1108,15 @@ function Students({ setPage, token, backend, refreshBackend, onOpenStudent }) {
       </> : <>
         <div className="invite-link-success"><Check size={20}/><div><strong>Convite pronto</strong><span>Compartilhe o link com o aluno. Ele poderá criar uma conta ou entrar em uma já existente.</span></div></div>
         <label className="field-label">Link de convite</label>
-        <div className="copy-link official-invite-link"><span>{inviteResult.inviteUrl}</span><button onClick={async()=>{try{await navigator.clipboard.writeText(inviteResult.inviteUrl);feedback.success('Link copiado','O convite está na área de transferência.',{key:'invite-copied'})}catch{feedback.error('Não foi possível copiar','Copie o link manualmente.',{key:'invite-copy-error'})}}}>Copiar</button></div>
+        <div className="copy-link official-invite-link"><span>{inviteResult.inviteUrl}</span><button onClick={async()=>{try{await (onCopyInvite ? onCopyInvite(inviteResult.inviteUrl) : navigator.clipboard.writeText(inviteResult.inviteUrl));feedback.success('Link copiado','O convite está na área de transferência.',{key:'invite-copied'})}catch{feedback.error('Não foi possível copiar','Copie o link manualmente.',{key:'invite-copy-error'})}}}>Copiar</button></div>
         <div className="invite-link-actions">
           <button className="primary-btn full" onClick={async()=>{
-            if(navigator.share){
+            if(onShareInvite){
+              try{await onShareInvite(inviteResult.inviteUrl)}catch{}
+            }else if(navigator.share){
               try{await navigator.share({title:'Convite Atlas',text:'Você foi convidado para treinar pelo Atlas.',url:inviteResult.inviteUrl})}catch{}
             }else{
-              try{await navigator.clipboard.writeText(inviteResult.inviteUrl);feedback.success('Link copiado','O convite está na área de transferência.',{key:'invite-copied'})}catch{feedback.error('Não foi possível copiar','Copie o link manualmente.',{key:'invite-copy-error'})}
+              try{await (onCopyInvite ? onCopyInvite(inviteResult.inviteUrl) : navigator.clipboard.writeText(inviteResult.inviteUrl));feedback.success('Link copiado','O convite está na área de transferência.',{key:'invite-copied'})}catch{feedback.error('Não foi possível copiar','Copie o link manualmente.',{key:'invite-copy-error'})}
             }
           }}><Share2 size={17}/> Compartilhar convite</button>
           <button className="secondary-btn full" onClick={()=>setInviteResult(null)}>Gerar outro convite</button>
@@ -1430,8 +1433,8 @@ function WorkoutBuilder({ setPage, token, backend, refreshBackend, initialTempla
   </div>
 }
 
-function AppShell() {
-  const inviteToken = new URLSearchParams(window.location.search).get('invite')
+function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }) {
+  const inviteToken = nativeInvite ?? new URLSearchParams(window.location.search).get('invite')
   const emptyBackend={invitations:[],students:[],workouts:[],availability:[],exercises:[],templates:[],progress:null,dashboard:null,publicTrainers:[]}
   const [token,setToken]=useState('')
   const [user,setUser]=useState(null)
@@ -1478,7 +1481,7 @@ function AppShell() {
   useEffect(()=>{
     let cancelled=false
     const restore=async()=>{
-      const storedToken=readStoredToken()
+      const storedToken=await readStoredToken()
       if(!storedToken){if(!cancelled)setRestoringSession(false);return}
       try{
         const data=await apiRequest('/me',{token:storedToken})
@@ -1529,7 +1532,7 @@ function AppShell() {
     if(currentToken)apiRequest('/auth/logout',{token:currentToken,method:'POST'}).catch(()=>{})
   }
 
-  if(inviteToken)return <InviteOnboarding inviteToken={inviteToken} onComplete={handleLogin}/>
+  if(inviteToken)return <InviteOnboarding key={inviteToken} inviteToken={inviteToken} onComplete={handleLogin} onDismissInvite={onDismissInvite}/>
   if(restoringSession)return <div className="auth-screen session-restore-screen"><div className="session-restore-card"><Logo/><span className="eyebrow">Atlas</span><h2>Restaurando sua sessão...</h2><p>Validando seu acesso.</p></div></div>
   if(!token||!user)return <Login onEnter={handleLogin}/>
 
@@ -1545,7 +1548,7 @@ function AppShell() {
       <Messages token={token} backend={backend}/>
   }else{
     content=page==='dashboard'?<TrainerDashboard setPage={setPage} user={user} token={token} backend={backend} onOpenStudent={openStudent}/>:
-      page==='students'?<Students setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} onOpenStudent={openStudent}/>:
+      page==='students'?<Students setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} onOpenStudent={openStudent} onShareInvite={onShareInvite} onCopyInvite={onCopyInvite}/>:
       page==='studentDetail'?<StudentDetail setPage={setPage} backend={backend} studentId={selectedStudentId} token={token} refreshBackend={refreshBackend}/>:
       page==='library'?<ExerciseLibrary setPage={setPage} token={token}/>:
       page==='workouts'?<Workouts setPage={setPage} backend={backend} token={token} refreshBackend={refreshBackend} onOpenBuilder={openBuilder} onEditWorkout={editWorkout}/>:
@@ -1564,6 +1567,6 @@ function AppShell() {
   </div>
 }
 
-export default function App() {
-  return <FeedbackProvider><AppShell/></FeedbackProvider>
+export default function App(props) {
+  return <FeedbackProvider><AppShell {...props}/></FeedbackProvider>
 }

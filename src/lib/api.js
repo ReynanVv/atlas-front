@@ -1,23 +1,41 @@
 import { createApiClient, DEFAULT_API_URL } from './api-client.js'
 
-export const API_URL = String(import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(/\/$/, '')
-const SESSION_STORAGE_KEY = 'atlas.auth.token'
+let apiUrl = DEFAULT_API_URL
+let platform
 
-export function readStoredToken() {
-  try { return localStorage.getItem(SESSION_STORAGE_KEY) || '' } catch { return '' }
+export function configureBrowserApi(url) {
+  apiUrl = String(url || DEFAULT_API_URL).replace(/\/$/, '')
 }
 
-export function storeToken(token) {
+export function configureAtlasPlatform(adapter) {
+  platform = adapter
+}
+
+function request(path, options, mode) {
+  return platform ? platform.request(path, options, mode) : fetch(apiUrl + path, options)
+}
+
+const SESSION_STORAGE_KEY = 'atlas.auth.token'
+
+export async function readStoredToken() {
   try {
+    if (platform) return await platform.readSession() || ''
+    return localStorage.getItem(SESSION_STORAGE_KEY) || ''
+  } catch { return '' }
+}
+
+export async function storeToken(token) {
+  try {
+    if (platform) return await platform.writeSession(token)
     if (token) localStorage.setItem(SESSION_STORAGE_KEY, token)
     else localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {}
 }
 
-export const apiRequest = createApiClient(API_URL)
+export const apiRequest = createApiClient('', request)
 
 export async function apiBlob(path, token) {
-  const response = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
+  const response = await request(path, { headers: { Authorization: `Bearer ${token}` } }, 'blob')
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     throw new Error(payload?.error || 'Não foi possível carregar o arquivo.')
