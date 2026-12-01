@@ -59,7 +59,7 @@ adb reverse tcp:8086 tcp:8086
 adb shell am start -a android.intent.action.VIEW -d 'exp://127.0.0.1:8086' -p host.exp.exponent
 ```
 
-Use esse modo para conferir a interface da branch no emulador. Para testar a abertura de `atlas://convite` pelo Android, use o APK ou o cliente de desenvolvimento.
+Com o Metro aberto, alterações em `src/` e `mobile/src/` atualizam a interface no emulador ao salvar. Alterações de dependências ou de configuração nativa podem exigir reiniciar o Metro ou reconstruir o cliente. Para testar a abertura de `atlas://convite` pelo Android, use o APK ou o cliente de desenvolvimento.
 
 ## Desenvolvimento no Windows com Fast Refresh
 
