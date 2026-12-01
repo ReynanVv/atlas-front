@@ -43,6 +43,24 @@ adb shell am start -a android.intent.action.VIEW -d 'atlas://convite?invite=CODI
 
 Mensagens, biblioteca, templates, edição de treino, histórico detalhado, dashboard e notificações ainda estão disponíveis no web. O app Android cobre o fluxo de convite, prescrição e execução.
 
+## Abrir pelo Expo Go no emulador
+
+Com o emulador aberto e o Expo Go compatível com o SDK 54 instalado, rode na raiz do repositório:
+
+```powershell
+npm --prefix mobile ci
+npm --prefix mobile run android:go -- --port 8086
+```
+
+Em outro terminal, encaminhe a porta e abra o bundle da branch no Expo Go:
+
+```powershell
+adb reverse tcp:8086 tcp:8086
+adb shell am start -a android.intent.action.VIEW -d 'exp://127.0.0.1:8086' -p host.exp.exponent
+```
+
+Use esse modo para conferir a interface e o formulário de convite. Para testar a abertura de `atlas://convite` pelo Android, use o APK ou o cliente de desenvolvimento.
+
 ## Desenvolvimento no Windows com Fast Refresh
 
 Instale o Node, um JDK 17 e o Android Studio com Platform-Tools, Android Emulator e os componentes do SDK citados acima. Crie ou mantenha pelo menos um AVD no Device Manager. Na raiz de `atlas-front`, rode:
