@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "quality": "node scripts/quality.mjs",
-    "verify": "npm run quality && npm test && npm run build"
+    "verify": "npm run quality && npm test && npm run build",
+    "android:dev": "npm --prefix mobile run android:dev --"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Atlas",
+    "slug": "atlas-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "atlas",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.atlas.treinos",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0b1b3a"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "launchMode": "launcher"
+        }
+      ],
+      "expo-secure-store",
+      "./with-local-api.cjs"
+    ]
+  }
+}

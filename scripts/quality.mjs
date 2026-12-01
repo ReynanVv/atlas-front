@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = process.cwd()
-const SOURCE_ROOT = path.join(ROOT, 'src')
+const SOURCE_ROOTS = [path.join(ROOT, 'src'), path.join(ROOT, 'mobile', 'src')]
 const MAX_LINES = 350
 const LEGACY_OVERSIZED = new Set(['src/App.jsx'])
 
@@ -14,7 +14,7 @@ function walk(dir) {
   })
 }
 
-const files = walk(SOURCE_ROOT).filter((file) => /\.(js|jsx|mjs)$/.test(file))
+const files = SOURCE_ROOTS.flatMap(walk).filter((file) => /\.(js|jsx|mjs)$/.test(file))
 const failures = []
 const warnings = []
 

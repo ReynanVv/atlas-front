@@ -1,0 +1,26 @@
+{
+  "name": "atlas-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "prebuild:android": "expo prebuild --platform android",
+    "bundle:android": "expo export --platform android",
+    "test": "node --test",
+    "android:dev": "node scripts/android-dev.mjs",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "expo": "~54.0.38",
+    "expo-dev-client": "~6.0.21",
+    "expo-linear-gradient": "~15.0.8",
+    "expo-secure-store": "~15.0.8",
+    "expo-status-bar": "~3.0.9",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-safe-area-context": "~5.6.0"
+  }
+}

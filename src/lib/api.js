@@ -1,4 +1,4 @@
-const DEFAULT_API_URL = 'https://atlas-api-vkr4.onrender.com/atlas-api'
+import { createApiClient, DEFAULT_API_URL } from './api-client.js'
 
 export const API_URL = String(import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(/\/$/, '')
 const SESSION_STORAGE_KEY = 'atlas.auth.token'
@@ -14,19 +14,7 @@ export function storeToken(token) {
   } catch {}
 }
 
-export async function apiRequest(path, { token, method = 'GET', body } = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  })
-  const payload = response.status === 204 ? null : await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload?.error || 'Não foi possível concluir a ação.')
-  return payload
-}
+export const apiRequest = createApiClient(API_URL)
 
 export async function apiBlob(path, token) {
   const response = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })

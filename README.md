@@ -16,6 +16,10 @@ npm install
 npm run dev
 ```
 
+## Android
+
+O app React Native fica em [`mobile/`](mobile/README.md), com instruções para compilar o APK e testar os fluxos de treinador e aluno.
+
 ## Verificar
 
 ```bash
