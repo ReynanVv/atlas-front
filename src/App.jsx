@@ -75,14 +75,6 @@ function Login({ onEnter }) {
     } catch(e) { setError(e.message) } finally { setBusy('') }
   }
 
-  const enterAs = async role => {
-    setBusy(role);setError('')
-    try {
-      const data = await apiRequest('/auth/demo-login', { method: 'POST', body: { role } })
-      onEnter(data.token, data.user)
-    } catch (e) { setError(e.message) } finally { setBusy('') }
-  }
-
   return <div className="auth-screen">
     <div className="auth-decor auth-decor-left"></div><div className="auth-decor auth-decor-right"></div>
     <div className="auth-content">
@@ -92,7 +84,6 @@ function Login({ onEnter }) {
       {mode==='welcome'&&<section className="auth-card">
         <button className="auth-primary" onClick={()=>{setError('');setMode('login')}}>Entrar</button>
         <button className="auth-outline auth-submit" onClick={()=>{setError('');setMode('register')}}>Criar conta</button>
-        <button className="auth-outline auth-submit" onClick={()=>{setError('');setMode('demo')}}>Acessos de teste</button>
         <small className="auth-brandline">Atlas · treino conectado</small>
       </section>}
 
@@ -115,14 +106,6 @@ function Login({ onEnter }) {
         <label className="field-label">Perfil inicial</label>
         <div className="profile-register-choice"><button className={registerRole==='trainer'?'active':''} onClick={()=>setRegisterRole('trainer')}><UsersRound size={18}/> Treinador</button><button className={registerRole==='student'?'active':''} onClick={()=>setRegisterRole('student')}><UserRound size={18}/> Aluno</button></div>
         <button className="auth-primary auth-submit" disabled={!name||!email||password.length<8||!!busy} onClick={register}>{busy==='register'?'Criando...':'Criar conta'} <ChevronRight size={18}/></button>
-      </section>}
-
-      {mode==='demo'&&<section className="auth-card auth-form-card">
-        <button className="auth-back" onClick={()=>{setError('');setMode('welcome')}}><ArrowLeft size={17}/> Voltar</button>
-        <span className="eyebrow">Ambiente de teste</span><h2>Escolha o perfil</h2><p>Use os usuários de teste apenas para validar rapidamente o fluxo.</p>
-        {error&&<div className="auth-error">{error}</div>}
-        <button className="auth-primary auth-submit" disabled={!!busy} onClick={()=>enterAs('trainer')}><UsersRound size={18}/> {busy==='trainer'?'Entrando...':'Professor Atlas'}</button>
-        <button className="auth-outline auth-submit" disabled={!!busy} onClick={()=>enterAs('student')}><UserRound size={18}/> {busy==='student'?'Entrando...':'Aluno Atlas'}</button>
       </section>}
     </div>
   </div>
