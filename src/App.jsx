@@ -1559,7 +1559,7 @@ function AppShell({ nativeInvite, onDismissInvite, onShareInvite, onCopyInvite }
   return <div className={`app-shell ${immersiveWorkout?'workout-immersive-shell':''}`}>
     {!immersiveWorkout&&<Topbar profile={profile} user={user} token={token} onUserChange={handleUserChange} onOpenAccount={()=>setPage('account')}/>}
     {!immersiveWorkout&&<SideNav profile={profile} page={page} setPage={setPage}/>}
-    <main className={immersiveWorkout?'app-main workout-immersive-main':'app-main'}>{backendError&&<div className="app-error-banner">{backendError}</div>}{content}</main>
+    <main key={page} className={immersiveWorkout?'app-main workout-immersive-main':'app-main'}>{backendError&&<div className="app-error-banner">{backendError}</div>}{content}</main>
     {!immersiveWorkout&&<BottomNav profile={profile} page={page} setPage={setPage}/>}
   </div>
 }

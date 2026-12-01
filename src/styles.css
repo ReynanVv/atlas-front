@@ -1733,3 +1733,34 @@ button{color:inherit}
   .bottom-nav{left:8px;right:8px}
   .bottom-nav-trainer button{font-size:9px}
 }
+
+@media (prefers-reduced-motion: no-preference){
+  .app-main,.auth-content>.auth-hero,.auth-content>.auth-card,.invite-flow-card{
+    animation:atlas-screen-enter 160ms ease-out;
+  }
+  .modal-backdrop{
+    animation:atlas-screen-enter 160ms ease-out;
+  }
+  .modal-backdrop>div{
+    animation:atlas-dialog-enter 200ms cubic-bezier(.2,.75,.25,1);
+  }
+  .profile-menu{
+    animation:atlas-dialog-enter 150ms cubic-bezier(.2,.75,.25,1);
+    transform-origin:top right;
+  }
+  .auth-primary,.auth-outline,.bottom-nav button{
+    transition:transform 110ms ease-out,background-color 130ms ease-out;
+  }
+  .auth-primary:not(:disabled):active,.auth-outline:not(:disabled):active,.bottom-nav button:active{
+    transform:scale(.97);
+  }
+
+  @keyframes atlas-screen-enter{
+    from{opacity:0}
+    to{opacity:1}
+  }
+  @keyframes atlas-dialog-enter{
+    from{transform:translateY(6px) scale(.99)}
+    to{transform:none}
+  }
+}
