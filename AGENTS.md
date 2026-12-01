@@ -28,3 +28,12 @@
 - Não altere autenticação, URL de produção ou contrato de API sem verificar impacto.
 - Rode `npm run verify` em mudanças relevantes.
 - Atualize o documento responsável quando uma decisão mudar.
+
+
+## Codex e agentes
+
+- Use a skill `atlas-implementation` para mudanças de produto ou correções com código.
+- Use `atlas-runtime-review` ao revisar PRs e mudanças que afetem rotas, perfis, responsividade ou estados condicionais.
+- Use `atlas-post-deploy` ao validar uma revisão publicada no Render.
+- Nunca considere uma mudança entregue apenas porque build/CI passou; branches condicionais precisam de evidência de runtime quando afetadas.
+- Codex pode preparar código, testes, revisão e PR, mas não deve fazer merge, alterar secrets, disparar rollback ou executar ação destrutiva sem aprovação humana explícita.
