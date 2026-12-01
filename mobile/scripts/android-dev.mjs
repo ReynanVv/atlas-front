@@ -152,8 +152,10 @@ async function startMetro(adb, port, env) {
   }
   if (await probe()) throw new Error(`A porta ${port} já está em uso. Encerre o processo ou use --port.`)
   adb(['reverse', `tcp:${port}`, `tcp:${port}`])
+  const metroEnv = { ...env }
+  delete metroEnv.CI
   const metro = spawn(process.execPath, [expo, 'start', '--dev-client', '--localhost', '--port', String(port)], {
-    cwd: root, env, stdio: 'inherit',
+    cwd: root, env: metroEnv, stdio: 'inherit',
   })
   const exit = new Promise((resolve, reject) => {
     metro.once('error', reject)
@@ -167,8 +169,8 @@ async function startMetro(adb, port, env) {
       'O Metro não respondeu no tempo esperado.', 45000),
     exit.then(() => { throw new Error('O Metro encerrou antes de iniciar.') })])
     const url = `exp+atlas-mobile://expo-development-client/?url=${encodeURIComponent(base)}`
-    const opened = adb(['shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', url, appId], { timeout: 60000 })
-    if (!opened.includes('Status: ok')) throw new Error(opened.trim())
+    const opened = adb(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', url, appId], { timeout: 30000 })
+    if (!opened.includes('Starting: Intent') || /\bError:/.test(opened)) throw new Error(opened.trim())
     const { code, signal } = await exit
     if (code && !signal) process.exitCode = code
   } finally {
