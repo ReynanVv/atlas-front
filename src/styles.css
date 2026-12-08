@@ -327,6 +327,7 @@ button{color:inherit}
 }
 .auth-layout{
   width:min(980px,100%);
+  margin-inline:auto;
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(360px,416px);
   align-items:center;
@@ -338,9 +339,9 @@ button{color:inherit}
 }
 .auth-brand-logo{
   display:block;
-  height:104px;
-  width:auto;
-  max-width:340px;
+  height:96px;
+  width:96px;
+  margin-left:-14px;
   object-fit:contain;
 }
 .auth-editorial h1{
@@ -348,7 +349,7 @@ button{color:inherit}
   line-height:1.06;
   letter-spacing:-0.03em;
   color:#F4F7FB;
-  margin:20px 0 0;
+  margin:14px 0 0;
 }
 .auth-editorial h1 em{
   font-style:normal;
@@ -602,22 +603,32 @@ button{color:inherit}
 .workout-figure{background:#0B1B3A;color:#B8E400}
 
 @media (max-width:959px){
-  .auth-screen{padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
+  .auth-screen{padding:max(24px,env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
   .auth-layout{
     grid-template-columns:minmax(0,1fr);
+    width:100%;
     max-width:416px;
-    gap:24px;
+    margin-inline:auto;
+    justify-items:stretch;
+    gap:22px;
   }
   .auth-editorial{
+    width:100%;
     max-width:none;
     text-align:center;
     display:flex;
     flex-direction:column;
     align-items:center;
   }
+  .auth-brand-logo{
+    margin-left:0;
+    margin-inline:auto;
+    height:88px;
+    width:88px;
+  }
   .auth-editorial h1{
     font-size:28px;
-    margin-top:16px;
+    margin-top:10px;
   }
   .auth-editorial p{
     margin-top:8px;
@@ -625,7 +636,7 @@ button{color:inherit}
   }
 }
 @media (max-width:680px){
-  .auth-brand-logo{height:84px;max-width:280px}
+  .auth-brand-logo{height:84px;width:84px}
   .auth-form-card{padding:24px 20px}
 }
 
@@ -4529,4 +4540,22 @@ button{color:inherit}
   font-weight:800;
   background:#F59E0B;
   color:#0B1B3A;
+}
+
+/* iOS Safari full-bleed status bar / bottom safe-area color sync */
+html[data-surface=auth],
+html[data-surface=auth] body,
+html:has(.auth-screen),
+html:has(.auth-screen) body{
+  background:#0B1526 !important;
+  color-scheme:dark;
+}
+html[data-theme=dark],
+html[data-theme=dark] body{
+  background:#101822;
+}
+.auth-screen{
+  min-height:100dvh;
+  padding-top:max(24px, env(safe-area-inset-top));
+  padding-bottom:calc(36px + env(safe-area-inset-bottom));
 }

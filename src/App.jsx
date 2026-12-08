@@ -2106,6 +2106,14 @@ function AppShell({ darkMode, onToggleTheme }) {
     if(currentToken)apiRequest('/auth/logout',{token:currentToken,method:'POST'}).catch(()=>{})
   }
 
+  const isAuthSurface = Boolean(inviteToken || restoringSession || !token || !user)
+  useLayoutEffect(()=>{
+    const color = isAuthSurface ? '#0B1526' : (darkMode ? '#101822' : '#f7f8fa')
+    document.documentElement.dataset.surface = isAuthSurface ? 'auth' : 'app'
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.setAttribute('content', color)
+  },[isAuthSurface, darkMode])
+
   if(inviteToken)return <InviteOnboarding key={inviteToken} inviteToken={inviteToken} onComplete={handleLogin}/>
   if(restoringSession)return <div className="auth-screen session-restore-screen"><div className="session-restore-card"><Logo/><span className="eyebrow">Atlas</span>{restoreError?<><p>Não foi possível conectar ao Atlas.</p><button className="auth-primary auth-submit" onClick={()=>setRestoreAttempt(n=>n+1)}>Tentar novamente</button></>:<LoadingStatus>Restaurando sua sessão…</LoadingStatus>}</div></div>
   if(!token||!user)return <AuthScreen onEnter={handleLogin}/>
