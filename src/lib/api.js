@@ -3,13 +3,45 @@ const DEFAULT_API_URL = 'https://atlas-api-vkr4.onrender.com/atlas-api'
 export const API_URL = String(import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(/\/$/, '')
 const SESSION_STORAGE_KEY = 'atlas.auth.token'
 
-export function readStoredToken() {
-  try { return localStorage.getItem(SESSION_STORAGE_KEY) || '' } catch { return '' }
+export function parseStoredSession(value) {
+  if (!value || typeof value !== 'string') return null
+  if (!value.startsWith('{')) return { token: value }
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed.token === 'string' && parsed.token ? parsed : null
+  } catch {
+    return null
+  }
 }
 
-export function storeToken(token) {
+export function serializeSession(token, user) {
+  if (!token) return ''
+  if (!user) return JSON.stringify({ token })
+  return JSON.stringify({
+    token,
+    user: {
+      id: user.id,
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      trainerPublic: user.trainerPublic,
+      ...(Array.isArray(user.profiles) ? { profiles: user.profiles } : {}),
+    },
+  })
+}
+
+export function readStoredSession() {
   try {
-    if (token) localStorage.setItem(SESSION_STORAGE_KEY, token)
+    return parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))
+  } catch {
+    return null
+  }
+}
+
+export function storeSession(token, user) {
+  try {
+    const value = serializeSession(token, user)
+    if (value) localStorage.setItem(SESSION_STORAGE_KEY, value)
     else localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {}
 }
@@ -24,7 +56,11 @@ export async function apiRequest(path, { token, method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const payload = response.status === 204 ? null : await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(payload?.error || 'Não foi possível concluir a ação.')
+  if (!response.ok) {
+    const error = new Error(payload?.error || 'Não foi possível concluir a ação.')
+    error.status = response.status
+    throw error
+  }
   return payload
 }
 
