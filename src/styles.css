@@ -4415,3 +4415,118 @@ button{color:inherit}
   color:#0B1B3A;
   vertical-align:middle;
 }
+
+/* Student Home: overdue workouts alert & warning badges */
+.badge-warn{
+  background:rgba(245,158,11,.16) !important;
+  color:#B45309 !important;
+  border:1px solid rgba(245,158,11,.35) !important;
+}
+[data-theme=dark] .badge-warn{
+  background:rgba(245,158,11,.18) !important;
+  color:#FCD34D !important;
+  border-color:rgba(245,158,11,.4) !important;
+}
+.overdue-inline-pill{
+  display:inline-flex;
+  align-items:center;
+  margin-left:8px;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  background:rgba(245,158,11,.18);
+  color:#B45309;
+  border:1px solid rgba(245,158,11,.38);
+  vertical-align:middle;
+}
+[data-theme=dark] .overdue-inline-pill{
+  background:rgba(245,158,11,.2);
+  color:#FCD34D;
+  border-color:rgba(245,158,11,.42);
+}
+.student-prescription-list > button.prescription-overdue{
+  border-color:rgba(245,158,11,.42);
+  box-shadow:inset 3px 0 0 #F59E0B;
+}
+.overdue-panel{
+  border-color:rgba(245,158,11,.42) !important;
+  background:linear-gradient(135deg,rgba(245,158,11,.09),rgba(245,158,11,.02)) !important;
+  display:grid;
+  gap:12px;
+}
+[data-theme=dark] .overdue-panel{
+  border-color:rgba(245,158,11,.45) !important;
+  background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(27,39,53,.96)) !important;
+}
+.overdue-panel-head{
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.overdue-panel-icon{
+  width:36px;
+  height:36px;
+  border-radius:11px;
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  background:rgba(245,158,11,.18);
+  color:#B45309;
+}
+[data-theme=dark] .overdue-panel-icon{
+  background:rgba(245,158,11,.22);
+  color:#FCD34D;
+}
+.overdue-panel-head h3{
+  font-size:15px;
+  font-weight:800;
+  margin:0;
+}
+.overdue-panel-head p{
+  margin:2px 0 0;
+  font-size:12px;
+  color:var(--muted);
+}
+.overdue-panel-list{
+  display:grid;
+  gap:8px;
+}
+.overdue-item-btn{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 14px;
+  border-radius:13px;
+  border:1px solid rgba(245,158,11,.35);
+  background:var(--surface);
+  color:var(--ink);
+  text-align:left;
+}
+.overdue-item-btn > div{
+  min-width:0;
+  flex:1;
+  display:grid;
+  gap:2px;
+}
+.overdue-item-btn strong{
+  font-size:14px;
+  font-weight:700;
+}
+.overdue-item-btn small{
+  font-size:12px;
+  color:var(--muted);
+}
+.overdue-action-pill{
+  flex:0 0 auto;
+  padding:5px 10px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  background:#F59E0B;
+  color:#0B1B3A;
+}

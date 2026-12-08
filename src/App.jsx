@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, Apple, ArrowLeft, BarChart3, Bell, BookOpen, CalendarDays, Check,
+  Activity, AlertCircle, Apple, ArrowLeft, BarChart3, Bell, BookOpen, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CirclePlus, Copy, Clock3, Dumbbell, Flame, History,
   Home, LineChart, ListChecks, Lock, LogIn, LogOut, Mail, Menu, MessageCircle, MoreHorizontal, Pencil,
   Pause, Play, Plus, RotateCcw, Search, Send, Settings, Share2, SkipForward, Sparkles, Star, TimerReset, Trophy,
@@ -387,6 +387,7 @@ function StudentHome({ setPage, token, user, backend, refreshBackend, onOpenWork
   const todayPlans = allPlans.filter(({ prescription }) => (prescription.scheduledDays || []).includes(todayDay))
   const todayPending = todayPlans.filter(({ prescription }) => prescription.status !== 'Realizado')
   const todayCompleted = todayPlans.filter(({ prescription }) => prescription.status === 'Realizado')
+  const overduePlans = allPlans.filter(({ prescription }) => prescription.status === 'Não Realizado')
   const hasTodayWorkout = todayPending.length > 0
   const doneToday = !hasTodayWorkout && todayCompleted.length > 0
   const isRestDay = !hasTodayWorkout && !doneToday && workouts.length > 0
@@ -401,14 +402,17 @@ function StudentHome({ setPage, token, user, backend, refreshBackend, onOpenWork
   const hiddenExerciseCount = Math.max(0, planExercises.length - visibleExercises.length)
   const totalSets = planExercises.reduce((sum, e) => sum + Number(e.sets || 0), 0)
   const scheduledLabel = (currentPlan?.scheduledDays || []).map(d=>names[d]).join(' · ') || 'Livre'
+  const overdueNote = overduePlans.length ? ` Você também tem ${overduePlans.length===1?'1 treino atrasado':`${overduePlans.length} treinos atrasados`}.` : ''
   const heroSubtitle = hasTodayWorkout
     ? (inProgressToday
       ? `Você já começou o treino de hoje (${todayLabel}). Continue de onde parou.`
-      : `Hoje (${todayLabel}) você tem ${todayPending.length===1?'1 treino':`${todayPending.length} treinos`} para fazer.`)
+      : `Hoje (${todayLabel}) você tem ${todayPending.length===1?'1 treino':`${todayPending.length} treinos`} para fazer.${overdueNote}`)
     : doneToday
-      ? `Missão cumprida! Você já concluiu o treino de hoje (${todayLabel}).`
+      ? `Missão cumprida! Você já concluiu o treino de hoje (${todayLabel}).${overdueNote}`
       : isRestDay
-        ? `Hoje (${todayLabel}) é dia de descanso. Sem treino obrigatório hoje.`
+        ? (overduePlans.length
+          ? `Hoje (${todayLabel}) é dia de descanso, mas você tem ${overduePlans.length===1?'1 treino atrasado':`${overduePlans.length} treinos atrasados`} para colocar em dia.`
+          : `Hoje (${todayLabel}) é dia de descanso. Sem treino obrigatório hoje.`)
         : 'Defina sua rotina e conecte-se a um treinador para receber treinos.'
 
   useEffect(()=>{ setRoutineDays(backend.availability || []) },[backend.availability])
@@ -480,11 +484,31 @@ function StudentHome({ setPage, token, user, backend, refreshBackend, onOpenWork
       </div>
     </section>}
 
+    {overduePlans.length>0 && <section className="panel overdue-panel" aria-label="Treinos atrasados">
+      <div className="overdue-panel-head">
+        <span className="overdue-panel-icon" aria-hidden="true"><AlertCircle size={18}/></span>
+        <div>
+          <h3>{overduePlans.length===1 ? '1 treino atrasado' : `${overduePlans.length} treinos atrasados`}</h3>
+          <p>Toque em um treino abaixo para colocar em dia.</p>
+        </div>
+      </div>
+      <div className="overdue-panel-list">
+        {overduePlans.map(({ workout, prescription }) => <button key={`${workout.id}-${prescription.id||prescription.name}`} type="button" className="overdue-item-btn" onClick={() => onOpenWorkout(workout.id, prescription.id)}>
+          <div>
+            <strong>{workout.name} · {prescription.name}</strong>
+            <small>Era para {(prescription.scheduledDays||[]).map(d=>names[d]).join(' · ')||'dia anterior'} · {prescription.estimatedMinutes||0} min · {prescription.exercises?.length||0} {(prescription.exercises?.length||0)===1?'exercício':'exercícios'}</small>
+          </div>
+          <span className="overdue-action-pill">Fazer agora</span>
+          <ChevronRight size={16}/>
+        </button>)}
+      </div>
+    </section>}
+
     <div className="section-title"><div><h2>Meus treinos</h2><p>Cada treino pode reunir várias prescrições.</p></div><button onClick={() => setPage('history')}>Ver histórico <ChevronRight size={16}/></button></div>
     <section className="panel workout-plan-list">
-      {workouts.length?workouts.map(w=><article className="student-workout-plan" key={w.id}><div className="student-workout-plan-head"><div><strong>{w.name}</strong><small><Avatar initials={initialsOf(w.trainerName)} size="xs" src={w.trainerAvatarUrl}/>{w.trainerName}</small></div><Badge tone="light">{workoutPrescriptions(w).length} prescrições</Badge></div>
-        <div className="student-prescription-list">{workoutPrescriptions(w).map(p=>{const isPlanToday=(p.scheduledDays||[]).includes(todayDay);return <button key={p.id||p.name} disabled={p.status==='Realizado'} onClick={()=>onOpenWorkout(w.id,p.id)}><div><strong>{p.name}{isPlanToday&&<span className="today-inline-pill">Hoje</span>}</strong><small>{(p.scheduledDays||[]).map(d=>names[d]).join(' · ')||'Sem dias'} · {p.estimatedMinutes||0} min · {p.exercises?.length||0} exercícios</small></div><Badge tone={p.status==='Realizado'?'green':p.status==='Não Realizado'?'gray':'light'}>{p.status}</Badge><ChevronRight size={17}/></button>})}</div>
-      </article>):<div className="empty-state">Nenhum treino prescrito ainda.</div>}
+      {workouts.length?workouts.map(w=>{const plans=workoutPrescriptions(w);return <article className="student-workout-plan" key={w.id}><div className="student-workout-plan-head"><div><strong>{w.name}</strong><small><Avatar initials={initialsOf(w.trainerName)} size="xs" src={w.trainerAvatarUrl}/>{w.trainerName}</small></div><Badge tone="light">{plans.length} {plans.length===1?'prescrição':'prescrições'}</Badge></div>
+        <div className="student-prescription-list">{plans.map(p=>{const isPlanToday=(p.scheduledDays||[]).includes(todayDay);const isOverdue=p.status==='Não Realizado';const exCount=p.exercises?.length||0;return <button key={p.id||p.name} className={isOverdue?'prescription-overdue':undefined} disabled={p.status==='Realizado'} onClick={()=>onOpenWorkout(w.id,p.id)}><div><strong>{p.name}{isPlanToday&&<span className="today-inline-pill">Hoje</span>}{isOverdue&&<span className="overdue-inline-pill">Atrasado</span>}</strong><small>{(p.scheduledDays||[]).map(d=>names[d]).join(' · ')||'Sem dias'} · {p.estimatedMinutes||0} min · {exCount} {exCount===1?'exercício':'exercícios'}</small></div><Badge tone={p.status==='Realizado'?'green':isOverdue?'warn':'light'}>{isOverdue?'Atrasado':p.status}</Badge><ChevronRight size={17}/></button>})}</div>
+      </article>}):<div className="empty-state">Nenhum treino prescrito ainda.</div>}
     </section>
 
     <div className="grid-2">
