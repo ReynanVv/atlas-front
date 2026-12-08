@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: atlas-front
+    runtime: static
+    repo: https://github.com/ReynanVv/atlas-front
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
