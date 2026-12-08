@@ -4379,3 +4379,39 @@ button{color:inherit}
     flex:1 1 100%;
   }
 }
+
+/* Student Home: clear "today" indicators */
+.today-cta-btn.secondary{
+  background:rgba(255,255,255,.1);
+  color:#F4F7FB;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:none;
+}
+.today-cta-btn.secondary:hover{
+  background:rgba(255,255,255,.16);
+}
+.today-hero-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:18px;
+}
+.today-more-note{
+  margin-top:10px;
+  font-size:12px;
+  color:#B4C3D6;
+}
+.today-inline-pill{
+  display:inline-flex;
+  align-items:center;
+  margin-left:8px;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  background:#B8E400;
+  color:#0B1B3A;
+  vertical-align:middle;
+}
