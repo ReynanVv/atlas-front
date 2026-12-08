@@ -338,9 +338,9 @@ button{color:inherit}
 }
 .auth-brand-logo{
   display:block;
-  height:48px;
+  height:104px;
   width:auto;
-  max-width:200px;
+  max-width:340px;
   object-fit:contain;
 }
 .auth-editorial h1{
@@ -348,7 +348,7 @@ button{color:inherit}
   line-height:1.06;
   letter-spacing:-0.03em;
   color:#F4F7FB;
-  margin:32px 0 0;
+  margin:20px 0 0;
 }
 .auth-editorial h1 em{
   font-style:normal;
@@ -625,7 +625,7 @@ button{color:inherit}
   }
 }
 @media (max-width:680px){
-  .auth-brand-logo{height:40px}
+  .auth-brand-logo{height:84px;max-width:280px}
   .auth-form-card{padding:24px 20px}
 }
 
