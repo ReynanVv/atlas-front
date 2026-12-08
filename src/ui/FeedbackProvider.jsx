@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { normalizeFeedback } from '../lib/feedback.js'
 
 const FeedbackContext = createContext(null)
@@ -72,4 +72,24 @@ export function useFeedback() {
   const value = useContext(FeedbackContext)
   if (!value) throw new Error('useFeedback deve ser usado dentro de FeedbackProvider.')
   return value
+}
+
+export function useActionError() {
+  const { dismiss, error } = useFeedback()
+  const notice = useRef(null)
+  const active = useRef(true)
+
+  useEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      if (notice.current) dismiss(notice.current)
+    }
+  }, [dismiss])
+
+  return useCallback(message => {
+    if (!active.current) return
+    if (notice.current) dismiss(notice.current)
+    notice.current = message ? error(message, '', { duration: 0 }) : null
+  }, [dismiss, error])
 }

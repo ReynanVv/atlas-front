@@ -5,7 +5,7 @@ import App from '../../src/App.jsx'
 import { configureAtlasPlatform } from '../../src/lib/api.js'
 import '../../src/styles.css'
 
-export default function AtlasScreens({ requestAtlas, readSession, writeSession, shareInvite, copyInvite, invite, dismissInvite }) {
+export default function AtlasScreens({ onThemeChange, requestAtlas, readSession, writeSession, shareInvite, copyInvite, invite, dismissInvite }) {
   useEffect(() => {
     if (!__DEV__) return
     let active = true
@@ -55,5 +55,5 @@ export default function AtlasScreens({ requestAtlas, readSession, writeSession, 
     writeSession,
   })
 
-  return <App nativeInvite={invite} onDismissInvite={dismissInvite} onShareInvite={shareInvite} onCopyInvite={copyInvite} />
+  return <App onThemeChange={onThemeChange} nativeInvite={invite} onDismissInvite={dismissInvite} onShareInvite={shareInvite} onCopyInvite={copyInvite} />
 }

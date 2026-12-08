@@ -29,6 +29,7 @@ function shareInvite(url) {
 }
 
 export default function App() {
+  const [darkMode, setDarkMode] = useState(false)
   const [invite, setInvite] = useState('')
 
   useEffect(() => {
@@ -48,24 +49,40 @@ export default function App() {
     }
   }, [])
 
+  const surfaceStyle = [styles.screen, darkMode && styles.dark]
+
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.screen}>
-        <StatusBar style="dark" />
-        <AtlasScreens requestAtlas={requestAtlas} readSession={readSession} writeSession={writeSession}
-          shareInvite={shareInvite} copyInvite={Clipboard.setStringAsync} invite={invite} dismissInvite={() => setInvite('')}
+      <SafeAreaView style={surfaceStyle}>
+        <StatusBar style={darkMode ? 'light' : 'dark'} />
+        <AtlasScreens
+          onThemeChange={async value => setDarkMode(value)}
+          requestAtlas={requestAtlas}
+          readSession={readSession}
+          writeSession={writeSession}
+          shareInvite={shareInvite}
+          copyInvite={Clipboard.setStringAsync}
+          invite={invite}
+          dismissInvite={() => setInvite('')}
           dom={{
-            style: styles.screen,
-            containerStyle: styles.screen,
+            style: surfaceStyle,
+            containerStyle: surfaceStyle,
             matchContents: false,
             overScrollMode: 'never',
             bounces: false,
-          }} />
+            allowsInlineMediaPlayback: true,
+            mediaPlaybackRequiresUserAction: false,
+            allowsFullscreenVideo: true,
+            javaScriptEnabled: true,
+            domStorageEnabled: true,
+          }}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   )
 }
 
 const styles = StyleSheet.create({
+  dark: { backgroundColor: '#101822' },
   screen: { flex: 1, backgroundColor: '#f7f8fa' },
 })

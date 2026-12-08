@@ -1,14 +1,27 @@
 import { createApiClient, DEFAULT_API_URL } from './api-client.js'
 
 let apiUrl = DEFAULT_API_URL
+let googleClientId = ''
 let platform
 
 export function configureBrowserApi(url) {
   apiUrl = String(url || DEFAULT_API_URL).replace(/\/$/, '')
 }
 
+export function configureGoogleClientId(id) {
+  googleClientId = String(id || '').trim()
+}
+
+export function getGoogleClientId() {
+  return googleClientId
+}
+
 export function configureAtlasPlatform(adapter) {
   platform = adapter
+}
+
+export function isNativePlatform() {
+  return Boolean(platform)
 }
 
 function request(path, options, mode) {
@@ -17,17 +30,47 @@ function request(path, options, mode) {
 
 const SESSION_STORAGE_KEY = 'atlas.auth.token'
 
-export async function readStoredToken() {
+export function parseStoredSession(value) {
+  if (!value || typeof value !== 'string') return null
+  if (!value.startsWith('{')) return { token: value }
   try {
-    if (platform) return await platform.readSession() || ''
-    return localStorage.getItem(SESSION_STORAGE_KEY) || ''
-  } catch { return '' }
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed.token === 'string' && parsed.token ? parsed : null
+  } catch {
+    return null
+  }
 }
 
-export async function storeToken(token) {
+export function serializeSession(token, user) {
+  if (!token) return ''
+  if (!user) return JSON.stringify({ token })
+  return JSON.stringify({
+    token,
+    user: {
+      id: user.id,
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      trainerPublic: user.trainerPublic,
+      ...(Array.isArray(user.profiles) ? { profiles: user.profiles } : {}),
+    },
+  })
+}
+
+export async function readStoredSession() {
   try {
-    if (platform) return await platform.writeSession(token)
-    if (token) localStorage.setItem(SESSION_STORAGE_KEY, token)
+    const value = platform ? await platform.readSession() : localStorage.getItem(SESSION_STORAGE_KEY)
+    return parseStoredSession(value)
+  } catch {
+    return null
+  }
+}
+
+export async function storeSession(token, user) {
+  try {
+    const value = serializeSession(token, user)
+    if (platform) return await platform.writeSession(value)
+    if (value) localStorage.setItem(SESSION_STORAGE_KEY, value)
     else localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {}
 }
