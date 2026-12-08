@@ -4568,3 +4568,38 @@ html[data-theme=dark] body{
   padding-top:max(24px, env(safe-area-inset-top));
   padding-bottom:calc(36px + env(safe-area-inset-bottom));
 }
+
+/* App-wide mobile viewport lock & iOS Safari zero-auto-zoom guard */
+html,body,#root,.app-shell,.app-main,.auth-screen{
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
+}
+.topbar{
+  left:0;
+  right:0;
+  width:100%;
+  max-width:100%;
+}
+.page-stack,.page-stack > *,.panel,.panel > *,.grid-2,.grid-2 > *,.stats-grid,.stats-grid > *,.trainer-stats-grid,.trainer-stats-grid > *{
+  min-width:0;
+  max-width:100%;
+}
+@media (max-width:959px){
+  /* Prevent iOS Safari from auto-zooming (and shifting fixed headers) on input focus */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
+  select,
+  textarea{
+    font-size:16px !important;
+  }
+  .story-input-grid input{
+    font-size:27px !important;
+  }
+  .bottom-nav{
+    bottom:max(10px, env(safe-area-inset-bottom));
+    max-width:calc(100% - 20px);
+  }
+  .app-main{
+    padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  }
+}
