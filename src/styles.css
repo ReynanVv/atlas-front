@@ -321,12 +321,15 @@ button{color:inherit}
     radial-gradient(520px 360px at 85% 85%, rgba(36,88,156,.16), transparent 72%),
     #091322;
   color:#F4F7FB;
-  display:grid;
-  place-items:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
   padding:32px 24px;
 }
 .auth-layout{
   width:min(980px,100%);
+  min-width:0;
   margin-inline:auto;
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(360px,416px);
@@ -603,18 +606,23 @@ button{color:inherit}
 .workout-figure{background:#0B1B3A;color:#B8E400}
 
 @media (max-width:959px){
-  .auth-screen{padding:max(24px,env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom))}
+  .auth-screen{
+    justify-content:flex-start;
+    padding:max(24px,env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom));
+  }
   .auth-layout{
     grid-template-columns:minmax(0,1fr);
     width:100%;
-    max-width:416px;
-    margin-inline:auto;
+    max-width:min(416px,100%);
+    min-width:0;
+    margin:auto;
     justify-items:stretch;
     gap:22px;
   }
   .auth-editorial{
     width:100%;
-    max-width:none;
+    max-width:100%;
+    min-width:0;
     text-align:center;
     display:flex;
     flex-direction:column;
@@ -632,6 +640,7 @@ button{color:inherit}
   }
   .auth-editorial p{
     margin-top:8px;
+    max-width:100%;
     font-size:14px;
   }
 }
