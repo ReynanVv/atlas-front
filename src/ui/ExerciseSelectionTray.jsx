@@ -73,8 +73,8 @@ export default function ExerciseSelectionTray({
                   <div>
                     <strong>{item.name}</strong>
                     <small>
-                      {item.source === 'external' || item.source === 'wger'
-                        ? 'Biblioteca externa'
+                      {item.source === 'atlas'
+                        ? 'Catálogo Atlas'
                         : item.category || 'Biblioteca pessoal'}
                     </small>
                   </div>

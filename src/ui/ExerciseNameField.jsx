@@ -1,31 +1,11 @@
-import { useEffect, useState } from 'react'
-import { apiRequest } from '../lib/api.js'
+import { useState } from 'react'
 
-export default function ExerciseNameField({ item, library, token, onName, onSelect, inputProps, hint }) {
+export default function ExerciseNameField({ item, library, onName, onSelect, inputProps, hint }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [external, setExternal] = useState({ query: '', items: [] })
-  const query = item.name.trim().toLocaleLowerCase('pt-BR')
-
-  useEffect(() => {
-    if (!open || query.length < 2) return
-    let current = true
-    const timer = setTimeout(async () => {
-      try {
-        const data = await apiRequest('/exercises/external?search=' + encodeURIComponent(query), { token })
-        if (current) setExternal({ query, items: data.items || [] })
-      } catch {
-        if (current) setExternal({ query, items: [] })
-      }
-    }, 350)
-    return () => {
-      current = false
-      clearTimeout(timer)
-    }
-  }, [query, open, token])
-
-  const personal = library.filter(ex => ex.name.toLocaleLowerCase('pt-BR').includes(query))
-  const options = [...personal, ...(external.query === query ? external.items : [])].slice(0, 30)
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim()
+  const query = normalize(item.name)
+  const options = library.filter(ex => normalize(ex.name).includes(query)).slice(0, 30)
   const visible = open && options.length > 0
   const listId = 'exercise-options-' + item.id
 
@@ -82,11 +62,11 @@ export default function ExerciseNameField({ item, library, token, onName, onSele
         aria-selected={active === i}
         tabIndex={-1}
         id={listId + '-' + i}
-        key={(option.source || 'personal') + '-' + option.id}
+        key={(option.ownerId === null ? 'atlas' : 'personal') + '-' + option.id}
         onMouseDown={e => e.preventDefault()}
         onClick={() => choose(option)}
       >
-        {option.name}<small>{option.source === 'wger' ? 'wger' : 'Pessoal'}</small>
+        {option.name}<small>{option.ownerId === null ? 'Atlas' : 'Pessoal'}</small>
       </button>)}
     </div>}
   </div>

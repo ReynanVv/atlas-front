@@ -1461,9 +1461,8 @@ function StudentDetail({ setPage, backend, studentId, token, refreshBackend }) {
 }
 
 function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, onRemoveSelection, onClearSelection, onConfirmSelection, pickerMode = false, pickerTitle = '', onCancelPicker }) {
-  const [source,setSource]=useState('personal')
+  const [source,setSource]=useState('atlas')
   const [items,setItems]=useState([])
-  const [externalItems,setExternalItems]=useState([])
   const [filters,setFilters]=useState({name:'',category:'',muscle:''})
   const [modal,setModal]=useState(false)
   const [videoSrc,setVideoSrc]=useState('')
@@ -1473,15 +1472,13 @@ function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, on
   const feedback=useFeedback()
 
   const load=async(next=filters)=>{setBusy('load');setError('');try{const q=new URLSearchParams();Object.entries(next).forEach(([k,v])=>{if(String(v||'').trim())q.set(k,String(v).trim())});setItems(await apiRequest(`/exercises${q.toString()?`?${q.toString()}`:''}`,{token}))}catch(e){setError(e.message)}finally{setBusy('')}}
-  const loadExternal=async()=>{setBusy('external');setError('');try{const q=new URLSearchParams();if(filters.name.trim())q.set('search',filters.name.trim());const data=await apiRequest(`/exercises/external?${q}`,{token});setExternalItems(data.items||[])}catch(e){setError(e.message)}finally{setBusy('')}}
   useEffect(()=>{load()},[])
-  useEffect(()=>{if(source==='external'&&!externalItems.length)loadExternal()},[source])
 
-  const submit=async(payload)=>{if(!payload.name.trim())return;setBusy('save');setError('');try{let videoBase64='',videoMime='',videoFilename='';if(payload.videoFile){videoBase64=await fileToDataUrl(payload.videoFile);videoMime=payload.videoFile.type;videoFilename=payload.videoFile.name}const created=await apiRequest('/exercises',{token,method:'POST',body:{name:payload.name,category:payload.category,muscleGroups:payload.muscleGroups,description:payload.description,videoUrl:payload.videoUrl,videoBase64,videoMime,videoFilename}});setModal(false);await load();if(pickerMode&&created?.id&&onToggleSelection)onToggleSelection(created,'personal');feedback.success('Exercício salvo',pickerMode?'Salvo na biblioteca e adicionado à seleção.':'O exercício foi adicionado à sua biblioteca.',{key:'exercise-saved'})}catch(e){setError(e.message)}finally{setBusy('')}}
+  const submit=async(payload)=>{if(!payload.name.trim())return;setBusy('save');setError('');try{let videoBase64='',videoMime='',videoFilename='';if(payload.videoFile){videoBase64=await fileToDataUrl(payload.videoFile);videoMime=payload.videoFile.type;videoFilename=payload.videoFile.name}const created=await apiRequest('/exercises',{token,method:'POST',body:{name:payload.name,category:payload.category,muscleGroups:payload.muscleGroups,description:payload.description,videoUrl:payload.videoUrl,videoBase64,videoMime,videoFilename}});setModal(false);setSource('personal');await load();if(pickerMode&&created?.id&&onToggleSelection)onToggleSelection(created,'personal');feedback.success('Exercício salvo',pickerMode?'Salvo na biblioteca e adicionado à seleção.':'O exercício foi adicionado à sua biblioteca.',{key:'exercise-saved'})}catch(e){setError(e.message)}finally{setBusy('')}}
   const play=async(ex)=>{setError('');try{if(videoSrc.startsWith('blob:'))URL.revokeObjectURL(videoSrc);if(ex.videoUrl){setVideoSrc(ex.videoUrl);setVideoTitle(ex.name);return}if(ex.hasUploadedVideo){const blob=await apiBlob(`/exercises/${ex.id}/video`,token);setVideoSrc(URL.createObjectURL(blob));setVideoTitle(ex.name)}}catch(e){setError(e.message)}}
   const remove=async id=>{setBusy(id);setError('');try{await apiRequest(`/exercises/${id}`,{token,method:'DELETE'});await load();feedback.success('Exercício removido','O item saiu da sua biblioteca.',{key:'exercise-removed'})}catch(e){setError(e.message)}finally{setBusy('')}}
-  const display=source==='personal'?items:externalItems
-  const loading=busy===(source==='personal'?'load':'external')
+  const display=items.filter(ex=>source==='atlas'?ex.ownerId===null:ex.ownerId!==null)
+  const loading=busy==='load'
 
   return <div className={`page-stack library-page${selection.length?' has-selection-tray':''}${pickerMode?' library-picker-page':''}`}>
     {pickerMode&&<div className="library-picker-topbar">
@@ -1492,23 +1489,21 @@ function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, on
       <div>
         <span className="eyebrow">{pickerMode?'Seleção de exercícios':'Biblioteca'}</span>
         <h1>{pickerMode?'Escolher exercícios':'Exercícios'}</h1>
-        <p>{pickerMode?`Toque nos exercícios para incluir em "${pickerTitle||'Prescrição'}".`:'Selecione vários exercícios para montar um treino ou consulte a base externa.'}</p>
+        <p>{pickerMode?`Toque nos exercícios para incluir em "${pickerTitle||'Prescrição'}".`:'Selecione exercícios do catálogo Atlas ou da sua biblioteca pessoal.'}</p>
       </div>
       {!pickerMode&&<button type="button" className="primary-btn" onClick={()=>setModal(true)}><Plus size={18}/> Novo exercício</button>}
     </section>
     <section className="panel library-search-panel" aria-label="Pesquisar exercícios">
       <div className="library-switch" role="group" aria-label="Origem dos exercícios">
+        <button type="button" aria-pressed={source==='atlas'} onClick={()=>setSource('atlas')}>Catálogo Atlas</button>
         <button type="button" aria-pressed={source==='personal'} onClick={()=>setSource('personal')}>Pessoal</button>
-        <button type="button" aria-pressed={source==='external'} onClick={()=>setSource('external')}>Externa · wger</button>
       </div>
-      <form className="library-search-form" onSubmit={event=>{event.preventDefault();if(!loading)(source==='personal'?load():loadExternal())}}>
+      <form className="library-search-form" onSubmit={event=>{event.preventDefault();if(!loading)load()}}>
         <label className="library-query">Nome do exercício
           <input type="search" value={filters.name} onChange={e=>setFilters(v=>({...v,name:e.target.value}))} placeholder="Ex.: agachamento"/>
         </label>
-        {source==='personal'&&<>
           <label>Categoria<input value={filters.category} onChange={e=>setFilters(v=>({...v,category:e.target.value}))} placeholder="Ex.: força"/></label>
           <label>Grupo muscular<input value={filters.muscle} onChange={e=>setFilters(v=>({...v,muscle:e.target.value}))} placeholder="Ex.: pernas"/></label>
-        </>}
         <button type="submit" className="secondary-btn library-submit" disabled={loading}><Search size={16} aria-hidden="true"/>{loading?'Buscando…':'Buscar'}</button>
       </form>
     </section>
@@ -1516,10 +1511,11 @@ function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, on
       const selected=isExerciseSelected(selection,ex,source)
       return <article className={`panel exercise-library-card${selected?' is-selected':''}`} key={ex.id}>
         <div className="panel-head">
-          <div><h3>{ex.name}</h3><p>{source==='external'?'Biblioteca externa · wger':ex.category || 'Sem categoria'}</p></div>
+          <div><h3>{ex.name}</h3><p>{ex.category || 'Sem categoria'}</p></div>
           {source==='personal'&&!pickerMode&&<button type="button" className="remove-btn" aria-label="Excluir exercício" disabled={busy===ex.id} onClick={()=>remove(ex.id)}><X size={16}/></button>}
         </div>
-        {ex.imageUrl&&<img className="external-exercise-image" src={ex.imageUrl} alt=""/>}
+        {ex.imageUrl&&<img className="external-exercise-image" src={ex.imageUrl} alt={`Ilustração de ${ex.name}`} loading="lazy"/>}
+        {ex.equipment&&<p className="exercise-description">Equipamento: {ex.equipment}</p>}
         <div className="muscle-tags">{(ex.muscleGroups||[]).slice(0,6).map(m=><span key={m}>{m}</span>)}</div>
         <p className="exercise-description">{ex.description || 'Sem descrição.'}</p>
         <div className="exercise-card-actions">
@@ -1529,7 +1525,7 @@ function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, on
           </button>
         </div>
       </article>
-    })}</div>:<section className="panel empty-state"><BookOpen size={34}/><h3>Nenhum exercício encontrado</h3><p>{source==='external'?'Tente outra busca na biblioteca externa.':'Cadastre o primeiro exercício ou ajuste os filtros.'}</p></section>}
+    })}</div>:<section className="panel empty-state"><BookOpen size={34}/><h3>Nenhum exercício encontrado</h3><p>{source==='atlas'?'Tente outra busca no catálogo Atlas.':'Cadastre o primeiro exercício ou ajuste os filtros.'}</p></section>}
     <ExerciseSelectionTray
       items={selection}
       confirmLabel={pickerMode?'Adicionar à prescrição':'Usar no treino'}
@@ -1672,7 +1668,7 @@ function WorkoutBuilder({ setPage, token, backend, refreshBackend, initialTempla
   const [description,setDescription]=useState('')
   const [notes,setNotes]=useState('')
   const uid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`
-  const normalizeItem=(ex={})=>({id:uid(),exerciseId:(ex.source==='wger'||ex.source==='external')?null:(ex.exerciseId||ex.id||null),name:ex.name||'',sets:String(ex.sets??3),reps:String(ex.reps??10),weight:String(ex.suggestedWeight??ex.weight??0),rest:String(ex.restSeconds??ex.rest??60),notes:ex.notes||'',videoUrl:ex.videoUrl||''})
+  const normalizeItem=(ex={})=>({id:uid(),exerciseId:(ex.exerciseId||ex.id||null),name:ex.name||'',sets:String(ex.sets??3),reps:String(ex.reps??10),weight:String(ex.suggestedWeight??ex.weight??0),rest:String(ex.restSeconds??ex.rest??60),notes:ex.notes||'',videoUrl:ex.videoUrl||''})
   const makePrescription=(src={})=>({localId:uid(),id:src.id||null,name:src.name||'',notes:src.notes||'',estimatedMinutes:String(src.estimatedMinutes??45),scheduledDays:[...(src.scheduledDays||[])],items:(src.exercises||src.items||[]).map(normalizeItem)})
   const [initialSeed]=useState(()=>{
     if(initialWorkoutId)return{prescriptions:[],editingPrescription:null,prefilled:null}
@@ -1932,9 +1928,9 @@ function WorkoutBuilder({ setPage, token, backend, refreshBackend, initialTempla
             <button type="button" aria-label="Duplicar exercício" onClick={()=>duplicateItem(p.localId,ex)}><Copy size={17}/></button>
             <button type="button" className="remove-btn" aria-label="Remover exercício" onClick={()=>removeItem(p.localId,ex.id)}><X size={17}/></button>
           </div></div>
-          <ExerciseNameField item={ex} token={token} library={personalLibrary} inputProps={fieldProps('exercise-'+ex.id)} hint={fieldHint('exercise-'+ex.id)}
+          <ExerciseNameField item={ex} library={personalLibrary} inputProps={fieldProps('exercise-'+ex.id)} hint={fieldHint('exercise-'+ex.id)}
             onName={name=>changeItem(p.localId,ex.id,{name,exerciseId:null})}
-            onSelect={option=>changeItem(p.localId,ex.id,{name:option.name,exerciseId:option.source==='wger'?null:option.id,videoUrl:option.videoUrl||ex.videoUrl})}/>
+            onSelect={option=>changeItem(p.localId,ex.id,{name:option.name,exerciseId:option.id,videoUrl:option.videoUrl||''})}/>
           <div className="exercise-values">{[['sets','Séries',1],['reps','Repetições',1],['weight','Carga (kg)',0],['rest','Descanso (s)',0]].map(([key,label,min])=>
             <label key={key}>{label}<input type="number" min={min} step={key==='weight'?0.5:1} value={ex[key]} onChange={e=>changeItem(p.localId,ex.id,{[key]:e.target.value})}/></label>)}</div>
           <label>URL de vídeo<input value={ex.videoUrl} placeholder="Opcional" onChange={e=>changeItem(p.localId,ex.id,{videoUrl:e.target.value})}/></label>
