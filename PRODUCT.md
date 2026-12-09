@@ -28,7 +28,7 @@ O Atlas conecta treinadores e alunos para organizar prescrição, execução e a
 14. Treinadores podem optar por perfil público ou privado; alunos podem encontrar e se vincular diretamente apenas a perfis públicos.
 15. Um treino pode conter qualquer quantidade de prescrições, com nomes livres, dias, duração, observações e exercícios próprios; não existe dependência de modelos AB/ABC.
 16. A criação de treino não usa horário sugerido.
-17. A biblioteca separa exercícios pessoais e externos; a fonte externa inicial é o wger com prioridade para pt-BR.
+17. A biblioteca separa o catálogo global Atlas, em pt-BR e persistido no PostgreSQL, dos exercícios particulares do treinador.
 18. Template representa sempre o treino completo. Ao carregar um template, cada prescrição permanece separada com seus próprios exercícios, dias, duração e observações; prescrições não são fundidas.
 
 ## Escopo implementado

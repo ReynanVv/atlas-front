@@ -8,20 +8,20 @@ import {
 
 test('toggleExerciseSelection adds, deduplicates and removes exercises across sources', () => {
   const personal = { id: 'ex-1', name: 'Supino reto', category: 'Força', videoUrl: 'https://youtu.be/abc' }
-  const external = { id: 'ex-1', name: 'Bench Press', category: '', source: 'wger' }
+  const atlas = { id: 'ex-1', name: 'Supino reto com barra', category: 'Peitoral', source: 'atlas' }
 
   let list = toggleExerciseSelection([], personal, 'personal')
   assert.equal(list.length, 1)
   assert.equal(isExerciseSelected(list, personal, 'personal'), true)
-  assert.equal(isExerciseSelected(list, external, 'external'), false)
+  assert.equal(isExerciseSelected(list, atlas, 'atlas'), false)
 
-  list = toggleExerciseSelection(list, external, 'external')
+  list = toggleExerciseSelection(list, atlas, 'atlas')
   assert.equal(list.length, 2)
-  assert.equal(isExerciseSelected(list, external, 'external'), true)
+  assert.equal(isExerciseSelected(list, atlas, 'atlas'), true)
 
   list = toggleExerciseSelection(list, personal, 'personal')
   assert.equal(list.length, 1)
-  assert.equal(list[0].name, 'Bench Press')
+  assert.equal(list[0].name, 'Supino reto com barra')
 })
 
 test('removeExerciseSelection removes an item by selectionKey', () => {
