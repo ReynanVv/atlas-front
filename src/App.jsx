@@ -1514,7 +1514,7 @@ function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, on
           <div><h3>{ex.name}</h3><p>{ex.category || 'Sem categoria'}</p></div>
           {source==='personal'&&!pickerMode&&<button type="button" className="remove-btn" aria-label="Excluir exercício" disabled={busy===ex.id} onClick={()=>remove(ex.id)}><X size={16}/></button>}
         </div>
-        {ex.imageUrl&&<img className="external-exercise-image" src={ex.imageUrl} alt={`Ilustração de ${ex.name}`} loading="lazy"/>}
+        {ex.imageUrl&&<div className="atlas-exercise-frames"><img className="external-exercise-image" src={ex.imageUrl} alt={`Posição inicial de ${ex.name}`} loading="lazy"/>{ex.imageEndUrl&&<img className="external-exercise-image" src={ex.imageEndUrl} alt={`Posição final de ${ex.name}`} loading="lazy"/>}</div>}
         {ex.equipment&&<p className="exercise-description">Equipamento: {ex.equipment}</p>}
         <div className="muscle-tags">{(ex.muscleGroups||[]).slice(0,6).map(m=><span key={m}>{m}</span>)}</div>
         <p className="exercise-description">{ex.description || 'Sem descrição.'}</p>

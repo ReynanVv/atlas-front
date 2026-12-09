@@ -4603,3 +4603,6 @@ html,body,#root,.app-shell,.app-main,.auth-screen{
     padding-bottom:calc(96px + env(safe-area-inset-bottom));
   }
 }
+
+.atlas-exercise-frames { display: flex; gap: 8px; align-items: center; }
+.atlas-exercise-frames > img { flex: 1; min-width: 0; width: 0; object-fit: contain; }
