@@ -302,7 +302,7 @@ button{color:inherit}
 .finish-btn{background:var(--brand-lime);color:var(--brand-navy)}
 .progress-ring{background:conic-gradient(var(--brand-lime) 0 86%,var(--brand-light) 86% 100%)}
 .set-check{color:var(--brand-navy);background:#E9ECF2}
-.send-btn,.message-input .send-btn{background:var(--brand-navy)!important;color:#fff}
+.send-btn,.message-input .send-btn{background:var(--brand-navy);color:#fff}
 .sent{background:var(--brand-navy)}
 .period-filter button.active,.weekday-picker button.active,.filter.active{background:var(--brand-navy);border-color:var(--brand-navy)}
 .routine-days span.active,.weekday-picker.readonly span.active{background:#E9ECF2;color:var(--brand-navy);border-color:#D8DDE4}
@@ -1219,7 +1219,10 @@ button{color:inherit}
 .chat-bubble small{font-size:8px;opacity:.65}
 .message-composer{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px;border-top:1px solid #E9ECF2}
 .message-composer input{border:1px solid #D8DDE4;border-radius:12px;padding:0 12px;min-width:0}
-.send-btn{width:44px;height:44px;border:0;border-radius:12px;background:#B8E400;color:#0B1B3A;display:grid;place-items:center}
+.send-btn{width:44px;height:44px;border:0;border-radius:12px;background:var(--brand-navy);color:#fff;display:grid;place-items:center;flex:none}
+:root:not([data-theme=dark]) .message-composer .send-btn:disabled{background:#53627A;color:#fff;cursor:not-allowed}
+:root:not([data-theme=dark]) .message-composer .send-btn:focus-visible{outline:2px solid var(--brand-navy);outline-offset:2px}
+.message-composer .send-btn svg{stroke:currentColor;flex:none}
 
 .progress-bars{display:grid;gap:10px;margin-top:14px}
 .progress-bar-row{display:grid;grid-template-columns:64px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:10px}
