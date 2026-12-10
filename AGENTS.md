@@ -24,7 +24,7 @@
 - Siga sempre as diretrizes visuais e de usabilidade em `.agents/rules/ui-ux-pro-tips.md` (baseadas em pro-tips do uxpeak).
 - Feedback de ações deve seguir `docs/feedback.md`; loading fica no controle local e acknowledgements globais só entram quando o resultado não é autoevidente.
 - Chamadas HTTP compartilhadas pertencem a `src/lib/api.js`.
-- Novos módulos JS/JSX devem ficar abaixo de 350 linhas; `src/App.jsx` é legado temporário.
+- Todos os módulos JS/JSX em `src/` devem respeitar o teto de 350 linhas.
 - Refatore por responsabilidade, nunca por corte arbitrário de linhas.
 - Não altere autenticação, URL de produção ou contrato de API sem verificar impacto.
 - Rode `npm run verify` em mudanças relevantes.
