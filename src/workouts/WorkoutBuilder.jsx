@@ -10,11 +10,11 @@ import ExerciseNameField from '../ui/ExerciseNameField.jsx'
 import { Avatar } from '../ui/Brand.jsx'
 import { ExerciseLibrary } from './ExerciseLibrary.jsx'
 
-export function TemplateBuilder({ setPage, token, backend, refreshBackend }) {
-  return <WorkoutBuilder setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} templateMode/>
+export function TemplateBuilder({ gender, setPage, token, backend, refreshBackend }) {
+  return <WorkoutBuilder gender={gender} setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} templateMode/>
 }
 
-export function WorkoutBuilder({ setPage, token, backend, refreshBackend, initialTemplateId = '', initialWorkoutId = '', initialExercises = [], templateMode: initialTemplateMode = false }) {
+export function WorkoutBuilder({ gender='neutral', setPage, token, backend, refreshBackend, initialTemplateId = '', initialWorkoutId = '', initialExercises = [], templateMode: initialTemplateMode = false }) {
   const [modeState,setModeState]=useState(Boolean(initialTemplateMode)&&!initialWorkoutId)
   const templateMode=!initialWorkoutId&&modeState
   const linkedStudents=backend.students||[]
@@ -305,6 +305,7 @@ export function WorkoutBuilder({ setPage, token, backend, refreshBackend, initia
       <div className="library-picker-overlay-inner">
         <ExerciseLibrary
           pickerMode
+          gender={templateMode?gender:selectedStudent?.visualGender||'neutral'}
           token={token}
           pickerTitle={pickerTargetPrescription?.name?.trim()||'Prescrição'}
           selection={pickerSelection}

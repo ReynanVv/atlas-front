@@ -101,8 +101,8 @@ export function StudentDetail({ userId, setPage, backend, studentId, token, refr
 
     {tab==='workouts'&&<section className="panel no-pad"><div className="detail-workout-list">{workouts.length?workouts.map(w=><div className="detail-workout-row" key={w.id}><span className="workout-icon"><Dumbbell size={18}/></span><div><strong>{w.name}</strong><small>{w.estimatedMinutes||0} min · {(w.scheduledDays||[]).map(d=>['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d]).join(' · ')||'Sem dias'}</small></div><Badge tone={w.status==='Realizado'?'green':w.status==='Não Realizado'?'gray':'light'}>{w.status}</Badge><button className="secondary-btn compact export-workout-btn" disabled={!copyTargets.length} onClick={()=>openCopyWorkout(w)}><Share2 size={15}/> Exportar</button></div>):<div className="empty-state">Nenhum treino prescrito.</div>}</div></section>}
 
-    {tab==='history'&&<AnalyticsPanel key={'history-'+student.id} token={token} studentId={student.id} studentName={student.name} historyOnly/>}
-    {tab==='progress'&&<AnalyticsPanel key={'progress-'+student.id} token={token} studentId={student.id} studentName={student.name}/>}
+    {tab==='history'&&<AnalyticsPanel key={'history-'+student.id} token={token} studentId={student.id} studentName={student.name} gender={student.visualGender} historyOnly/>}
+    {tab==='progress'&&<AnalyticsPanel key={'progress-'+student.id} token={token} studentId={student.id} studentName={student.name} gender={student.visualGender}/>}
 
     {tab==='records'&&<ProgressRecords token={token} studentId={student.id} userId={userId}/>}
 

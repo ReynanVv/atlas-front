@@ -1,3 +1,4 @@
+import { ExerciseFrames } from '../ui/ExerciseFrames.jsx'
 import React, { useEffect, useState } from 'react'
 import { ArrowLeft, BookOpen, Check, Plus, Search, Video, X } from 'lucide-react'
 import { apiBlob, apiRequest, fileToDataUrl } from '../lib/api.js'
@@ -8,7 +9,7 @@ import ExerciseSelectionTray from '../ui/ExerciseSelectionTray.jsx'
 import LoadingStatus from '../ui/LoadingStatus.jsx'
 import VideoPlayer from '../ui/VideoPlayer.jsx'
 
-export function ExerciseLibrary({ setPage, token, selection = [], onToggleSelection, onRemoveSelection, onClearSelection, onConfirmSelection, pickerMode = false, pickerTitle = '', onCancelPicker }) {
+export function ExerciseLibrary({ gender='neutral', setPage, token, selection = [], onToggleSelection, onRemoveSelection, onClearSelection, onConfirmSelection, pickerMode = false, pickerTitle = '', onCancelPicker }) {
   const [source,setSource]=useState('atlas')
   const [items,setItems]=useState([])
   const [filters,setFilters]=useState({name:'',category:'',muscle:''})
@@ -62,7 +63,7 @@ export function ExerciseLibrary({ setPage, token, selection = [], onToggleSelect
           <div><h3>{ex.name}</h3><p>{ex.category || 'Sem categoria'}</p></div>
           {source==='personal'&&!pickerMode&&<button type="button" className="remove-btn" aria-label="Excluir exercício" disabled={busy===ex.id} onClick={()=>remove(ex.id)}><X size={16}/></button>}
         </div>
-        {ex.imageUrl&&<div className="atlas-exercise-frames"><img className="external-exercise-image" src={ex.imageUrl} alt={`Posição inicial de ${ex.name}`} loading="lazy"/>{ex.imageEndUrl&&<img className="external-exercise-image" src={ex.imageEndUrl} alt={`Posição final de ${ex.name}`} loading="lazy"/>}</div>}
+        <ExerciseFrames exercise={ex} gender={gender}/>
         {ex.equipment&&<p className="exercise-description">Equipamento: {ex.equipment}</p>}
         <div className="muscle-tags">{(ex.muscleGroups||[]).slice(0,6).map(m=><span key={m}>{m}</span>)}</div>
         <p className="exercise-description">{ex.description || 'Sem descrição.'}</p>

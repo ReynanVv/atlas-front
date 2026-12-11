@@ -184,19 +184,19 @@ export function AppShell({ darkMode, onToggleTheme }) {
   }else if(profile==='student'){
     content=page==='home'?<StudentHome setPage={setPage} token={token} user={user} backend={backend} refreshBackend={refreshBackend} onOpenWorkout={openWorkout} onFindTrainers={()=>{setTrainersInitialTab('discover');setPage('trainers')}}/>:
       page==='trainers'?<PublicTrainers setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} initialTab={trainersInitialTab}/>:
-      page==='workout'?<WorkoutExecution setPage={setPage} token={token} workout={backend.workouts.find(w=>w.id===selectedWorkoutId)||null} initialPrescriptionId={selectedPrescriptionId} refreshBackend={refreshBackend}/>:
+      page==='workout'?<WorkoutExecution gender={user.visualGender} setPage={setPage} token={token} workout={backend.workouts.find(w=>w.id===selectedWorkoutId)||null} initialPrescriptionId={selectedPrescriptionId} refreshBackend={refreshBackend}/>:
       page==='history'?<StudentHistory backend={backend}/>:
-      page==='progress'?<StudentProgress token={token} userId={user.id}/>:
+      page==='progress'?<StudentProgress gender={user.visualGender} token={token} userId={user.id}/>:
       <Messages token={token} backend={backend}/>
   }else{
     content=page==='dashboard'?<TrainerDashboard setPage={setPage} user={user} token={token} backend={backend} onOpenStudent={openStudent}/>:
       page==='students'?<Students setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} onOpenStudent={openStudent}/>:
       page==='studentDetail'?<StudentDetail key={selectedStudentId} userId={user.id} setPage={setPage} backend={backend} studentId={selectedStudentId} token={token} refreshBackend={refreshBackend}/>:
-      page==='library'?<ExerciseLibrary setPage={setPage} token={token} selection={exerciseSelection} onToggleSelection={(ex,src)=>setExerciseSelection(current=>toggleExerciseSelection(current,ex,src))} onRemoveSelection={key=>setExerciseSelection(current=>removeExerciseSelection(current,key))} onClearSelection={()=>setExerciseSelection([])} onConfirmSelection={useSelectionInWorkout}/>:
+      page==='library'?<ExerciseLibrary gender={user.visualGender} setPage={setPage} token={token} selection={exerciseSelection} onToggleSelection={(ex,src)=>setExerciseSelection(current=>toggleExerciseSelection(current,ex,src))} onRemoveSelection={key=>setExerciseSelection(current=>removeExerciseSelection(current,key))} onClearSelection={()=>setExerciseSelection([])} onConfirmSelection={useSelectionInWorkout}/>:
       page==='workouts'?<Workouts setPage={setPage} backend={backend} token={token} refreshBackend={refreshBackend} onOpenBuilder={openBuilder} onEditWorkout={editWorkout}/>:
       page==='reviews'?<TrainerReviews token={token}/>:
-      page==='templateBuilder'?<TemplateBuilder setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend}/>:
-      page==='builder'?<WorkoutBuilder setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} initialTemplateId={selectedTemplateId} initialWorkoutId={selectedWorkoutId} initialExercises={builderSeedExercises}/>:
+      page==='templateBuilder'?<TemplateBuilder gender={user.visualGender} setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend}/>:
+      page==='builder'?<WorkoutBuilder gender={user.visualGender} setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} initialTemplateId={selectedTemplateId} initialWorkoutId={selectedWorkoutId} initialExercises={builderSeedExercises}/>:
       <Messages trainer token={token} backend={backend}/>
   }
 

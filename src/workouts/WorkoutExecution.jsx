@@ -1,3 +1,4 @@
+import { ExerciseFrames } from '../ui/ExerciseFrames.jsx'
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, ChevronLeft, Dumbbell, Pause, Play, RotateCcw, SkipForward, TimerReset, Trophy, Video } from 'lucide-react'
 import { apiBlob, apiRequest } from '../lib/api.js'
@@ -7,7 +8,7 @@ import VideoPlayer from '../ui/VideoPlayer.jsx'
 import { WorkoutFeedback } from '../analytics/WorkoutFeedback.jsx'
 import '../analytics/analytics.css'
 
-export function WorkoutExecution({ setPage, token, workout, initialPrescriptionId = '', refreshBackend }) {
+export function WorkoutExecution({ gender='neutral', setPage, token, workout, initialPrescriptionId = '', refreshBackend }) {
   const prescriptions=workoutPrescriptions(workout)
   const [prescriptionId,setPrescriptionId]=useState(initialPrescriptionId||prescriptions[0]?.id||'')
   const [session,setSession]=useState(null)
@@ -284,7 +285,8 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
       <button className="story-skip-rest" onClick={()=>{setRestMode(false);setTimerRunning(false);nextStep()}}>Pular descanso <SkipForward size={16}/></button>
     </main>:step?<main className="story-stage">
       <section className="story-exercise-media">
-        {videoLoading?<div className="story-video-placeholder"><Video size={30}/><span>Carregando vídeo...</span></div>:videoSrc?<VideoPlayer src={videoSrc} title={activeExercise.name} videoRef={videoRef} autoPlay loop className="story-video-player"/>:<div className="story-video-placeholder"><Dumbbell size={34}/><strong>{activeExercise.name}</strong><span>Sem vídeo cadastrado para este exercício.</span></div>}
+        {videoLoading?<div className="story-video-placeholder"><Video size={30}/><span>Carregando vídeo...</span></div>:videoSrc?<VideoPlayer src={videoSrc} title={activeExercise.name} videoRef={videoRef} autoPlay loop className="story-video-player"/>:<ExerciseFrames exercise={activeExercise} gender={gender} className="story-exercise-frames" fallback={<div className="story-video-placeholder"><Dumbbell size={34}/><strong>{activeExercise.name}</strong><span>Sem mídia cadastrada para este exercício.</span></div>}/>}
+        {videoSrc&&<details className="story-image-guide"><summary>Ver imagens do exercício</summary><ExerciseFrames exercise={activeExercise} gender={gender} className="story-exercise-frames" fallback={<p>Sem imagens cadastradas.</p>}/></details>}
         <div className="story-media-overlay"><span>Exercício {step.exerciseIndex+1} de {exercises.length}</span>{activeExercise.notes&&<p>{activeExercise.notes}</p>}</div>
       </section>
 

@@ -4,20 +4,22 @@ import { apiRequest, fileToDataUrl } from '../lib/api.js'
 import { initialsOf } from '../lib/format.js'
 import { useActionError, useFeedback } from '../ui/FeedbackProvider.jsx'
 import { Avatar } from '../ui/Brand.jsx'
+import { VISUAL_GENDERS,visualGender } from '../lib/visual-profile.js'
 
 export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onToggleTheme }) {
   const [name,setName]=useState(user?.name||'')
   const [image,setImage]=useState('')
+  const [gender,setGender]=useState(visualGender(user?.visualGender))
   const [trainerPublic,setTrainerPublic]=useState(Boolean(user?.trainerPublic))
   const [busy,setBusy]=useState(false)
   const setError=useActionError()
   const feedback=useFeedback()
   const hasTrainer=(user?.profiles||[]).includes('trainer')
   const trimmedName=name.trim()
-  const hasChanges=trimmedName!==(user?.name||'').trim()||Boolean(image)||(hasTrainer&&trainerPublic!==Boolean(user?.trainerPublic))
+  const hasChanges=trimmedName!==(user?.name||'').trim()||Boolean(image)||gender!==visualGender(user?.visualGender)||(hasTrainer&&trainerPublic!==Boolean(user?.trainerPublic))
   const canSave=Boolean(trimmedName)&&hasChanges&&!busy
 
-  useEffect(()=>{setName(user?.name||'');setTrainerPublic(Boolean(user?.trainerPublic));setImage('')},[user?.id,user?.name,user?.trainerPublic])
+  useEffect(()=>{setName(user?.name||'');setTrainerPublic(Boolean(user?.trainerPublic));setGender(visualGender(user?.visualGender));setImage('')},[user?.id,user?.name,user?.trainerPublic,user?.visualGender])
 
   const chooseAvatar=async file=>{
     if(!file)return
@@ -32,6 +34,7 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
     try{
       const data=await apiRequest('/me',{token,method:'PATCH',body:{
         name:trimmedName,
+        visualGender:gender,
         ...(image?{avatarUrl:image}:{}),
         ...(hasTrainer?{trainerPublic}:{})
       }})
@@ -49,7 +52,7 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
     <div className={hasTrainer?'profile-page-grid':'profile-page-grid single'}>
       <section className="panel profile-main-card">
         <div className="profile-page-photo"><Avatar initials={initialsOf(name)} size="lg" src={image||user?.avatarUrl}/><label className="secondary-btn compact"><Upload size={16}/> Alterar foto<input type="file" accept="image/*" onChange={e=>chooseAvatar(e.target.files?.[0])}/></label></div>
-        <div className="form-grid"><label className="span-2"><span>Nome</span><input value={name} onChange={e=>setName(e.target.value)} /></label><label className="span-2"><span>E-mail</span><input value={user?.email||''} disabled /></label></div>
+        <div className="form-grid"><label className="span-2"><span>Nome</span><input value={name} onChange={e=>setName(e.target.value)} /></label><label className="span-2"><span>E-mail</span><input value={user?.email||''} disabled /></label><label className="span-2"><span>Gênero para personalização visual</span><select value={gender} onChange={e=>setGender(e.target.value)}>{VISUAL_GENDERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><small className="visual-profile-help">Personaliza as ilustrações dos exercícios e do mapa muscular. Não altera seus treinos ou métricas.</small></label></div>
         {!hasTrainer&&<div className="profile-save-footer">{saveButton}</div>}
       </section>
       {hasTrainer&&<section className="panel visibility-card"><div className="panel-head"><div><h3>Visibilidade como treinador</h3><p>Escolha como novos alunos podem encontrar você.</p></div>{trainerPublic?<UsersRound size={20}/>:<Lock size={20}/>}</div>
