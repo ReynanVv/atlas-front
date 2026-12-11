@@ -7,7 +7,7 @@ export function PeriodFilter({days,setDays}){
   return <div className="analytics-period" role="group" aria-label="Período de análise">{[7,30,90,180].map(d=><button type="button" key={d} aria-pressed={d===days} className={days===d?'selected':''} onClick={()=>setDays(d)}>{d} dias</button>)}</div>
 }
 export function AnalyticsState({loading,error,retry}){
-  if(loading)return <LoadingStatus variant="list" className="panel">Calculando métricas…</LoadingStatus>
+  if(loading)return <LoadingStatus variant="list" className="panel analytics-loading">Calculando métricas…</LoadingStatus>
   if(error)return <section className="panel analytics-empty" role="alert"><strong>Não foi possível carregar a evolução.</strong><p>{error}</p><button className="secondary-btn" onClick={retry}><RefreshCw size={16}/> Tentar novamente</button></section>
   return null
 }

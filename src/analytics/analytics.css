@@ -88,3 +88,13 @@
 .analytics-muscle-map{--analytics-muscle-neutral:#dce2e7}
 [data-theme=dark] .analytics-muscle-map{--analytics-muscle-neutral:#35465a}
 .analytics-muscle-empty{margin:0;text-align:center;color:var(--analytics-muted);font-size:12px;line-height:1.5}
+
+/* Nested page-stack uses auto horizontal margins globally. Keep analytics at
+   the available content width even while its only child is a skeleton. */
+.analytics.page-stack{width:100%;align-self:stretch;min-width:0}
+.analytics-toolbar,.analytics-loading{width:100%;min-width:0;max-width:100%;align-self:stretch;box-sizing:border-box}
+.analytics-loading .loading-skeleton-layout{width:100%}
+@media(max-width:600px){
+  .analytics-toolbar>.analytics-period{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+  .analytics-toolbar>.analytics-period button{min-width:0;padding:8px 4px;white-space:nowrap}
+}
