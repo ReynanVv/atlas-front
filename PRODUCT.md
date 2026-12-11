@@ -55,3 +55,7 @@ Cobrança, marketplace, nutrição, wearables, prescrição automática por IA, 
 24. A página Conta centraliza dados pessoais, visibilidade e sessão. A ação de sair fica nessa página, não no topo global da aplicação.
 
 25. A execução de treino é imersiva e sequencial: cada série funciona como uma etapa de progresso, com vídeo do exercício quando disponível, carga/repetições em foco, descanso automático entre séries, navegação para voltar/pular, e possibilidade de pausar o treino e retomar posteriormente sem perder o progresso já salvo.
+
+## Atlas Analytics
+
+A evolução usa dados reais, com filtros 7/30/90/180 dias, histórico de séries, comparação de cargas na mesma quantidade de repetições, volume semanal, distribuição muscular, frequência e feedback opcional. O professor vê somente seus alunos vinculados e suas prescrições; não há ranking absoluto entre alunos. Adesão estimada é rotulada como tal. A interface tem estados de loading, vazio e erro, e não usa dados fictícios. 1RM é estimativa, não instrução de carga. Avaliações e mídia são privadas por padrão, com compartilhamento por registro somente para um professor vinculado escolhido pelo aluno. Aluno pode revogar e excluir; professor vê somente registros compartilhados. Metas podem ser privadas, compartilhadas pelo aluno ou propostas pelo professor vinculado, com conclusão manual. Fotos e vídeos são comparáveis por data, carregados somente sob demanda com token, e sujeitos aos limites de armazenamento da API.

@@ -5,6 +5,7 @@ import { initialsOf } from '../lib/format.js'
 import { useActionError, useFeedback } from '../ui/FeedbackProvider.jsx'
 import { Avatar } from '../ui/Brand.jsx'
 import { Badge, StatCard } from '../ui/StatCards.jsx'
+import { TrainerAnalytics } from '../analytics/TrainerAnalytics.jsx'
 
 export function TrainerDashboard({ setPage, user, token, backend, onOpenStudent }) {
   const [period, setPeriod] = useState('Dia')
@@ -16,7 +17,6 @@ export function TrainerDashboard({ setPage, user, token, backend, onOpenStudent 
   const dashboard=backend.dashboard || {students:[],attention:[]}
   const completed=workouts.filter(w=>w.status==='Realizado' || w.latestSession?.completedAt)
   const inProgress=workouts.filter(w=>w.latestSession && !w.latestSession.completedAt)
-  const progressById=new Map((dashboard.students||[]).map(st=>[st.id,st]))
   const now=new Date()
   const periodStart=(()=>{
     const start=new Date(now)
@@ -58,9 +58,7 @@ export function TrainerDashboard({ setPage, user, token, backend, onOpenStudent 
       {(dashboard.attention||[]).length?<div className="attention-list">{dashboard.attention.map(st=><div className="attention-row" key={st.id}><button className="attention-main" onClick={()=>onOpenStudent?.(st.id)}><Avatar initials={initialsOf(st.name)} size="sm" src={st.avatarUrl}/><div><strong>{st.name}</strong><small>{st.workoutCount?st.lastCompletedAt?`Último treino ${new Date(st.lastCompletedAt).toLocaleDateString('pt-BR')}`:'Nenhum treino concluído':'Sem treino prescrito'}</small></div><ChevronRight size={17}/></button>{st.workoutCount>0&&<button className="attention-remind" title="Notificar aluno sobre treino pendente" disabled={remindBusy===st.id} onClick={e=>remind(st,e)}><Bell size={17}/></button>}</div>)}</div>:<div className="empty-state compact-empty">Nenhum alerta de frequência no momento.</div>}
     </section>
   </div>
-  <section className="panel"><div className="panel-head"><div><h3>Ranking dos alunos</h3><p>Frequência, volume e melhor carga dos alunos.</p></div><button className="secondary-btn compact" onClick={()=>setPage('students')}>Gerenciar alunos</button></div>
-    {studentsData.length?<div className="student-table progress-student-table"><div className="student-table-head"><span>Aluno</span><span>Concluídos</span><span>Volume</span><span>Carga máx.</span><span>Último treino</span><span></span></div>
-    {studentsData.map(st=>{const p=progressById.get(st.id)||{};return <button className="student-table-row dashboard-student-row" key={st.id} onClick={()=>onOpenStudent?.(st.id)}><div><Avatar initials={initialsOf(st.name)} size="sm" src={st.avatarUrl}/><strong>{st.name}</strong></div><strong>{p.completedWorkouts||0}</strong><span>{Math.round(Number(p.totalVolume||0)).toLocaleString('pt-BR')}</span><span>{Number(p.maxWeight||0).toFixed(1)} kg</span><span>{p.lastCompletedAt?new Date(p.lastCompletedAt).toLocaleDateString('pt-BR'):'—'}</span><ChevronRight size={18}/></button>})}</div>:<div className="empty-state compact-empty">Nenhum aluno vinculado ainda.</div>}
-  </section>
+  <TrainerAnalytics token={token} onOpenStudent={onOpenStudent}/>
+
   </div>
 }

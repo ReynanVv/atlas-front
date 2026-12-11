@@ -186,12 +186,12 @@ export function AppShell({ darkMode, onToggleTheme }) {
       page==='trainers'?<PublicTrainers setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} initialTab={trainersInitialTab}/>:
       page==='workout'?<WorkoutExecution setPage={setPage} token={token} workout={backend.workouts.find(w=>w.id===selectedWorkoutId)||null} initialPrescriptionId={selectedPrescriptionId} refreshBackend={refreshBackend}/>:
       page==='history'?<StudentHistory backend={backend}/>:
-      page==='progress'?<StudentProgress backend={backend}/>:
+      page==='progress'?<StudentProgress token={token} userId={user.id}/>:
       <Messages token={token} backend={backend}/>
   }else{
     content=page==='dashboard'?<TrainerDashboard setPage={setPage} user={user} token={token} backend={backend} onOpenStudent={openStudent}/>:
       page==='students'?<Students setPage={setPage} token={token} backend={backend} refreshBackend={refreshBackend} onOpenStudent={openStudent}/>:
-      page==='studentDetail'?<StudentDetail setPage={setPage} backend={backend} studentId={selectedStudentId} token={token} refreshBackend={refreshBackend}/>:
+      page==='studentDetail'?<StudentDetail key={selectedStudentId} userId={user.id} setPage={setPage} backend={backend} studentId={selectedStudentId} token={token} refreshBackend={refreshBackend}/>:
       page==='library'?<ExerciseLibrary setPage={setPage} token={token} selection={exerciseSelection} onToggleSelection={(ex,src)=>setExerciseSelection(current=>toggleExerciseSelection(current,ex,src))} onRemoveSelection={key=>setExerciseSelection(current=>removeExerciseSelection(current,key))} onClearSelection={()=>setExerciseSelection([])} onConfirmSelection={useSelectionInWorkout}/>:
       page==='workouts'?<Workouts setPage={setPage} backend={backend} token={token} refreshBackend={refreshBackend} onOpenBuilder={openBuilder} onEditWorkout={editWorkout}/>:
       page==='reviews'?<TrainerReviews token={token}/>:

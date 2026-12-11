@@ -4,6 +4,8 @@ import { apiBlob, apiRequest } from '../lib/api.js'
 import { workoutPrescriptions } from '../lib/prescriptions.js'
 import { useFeedback } from '../ui/FeedbackProvider.jsx'
 import VideoPlayer from '../ui/VideoPlayer.jsx'
+import { WorkoutFeedback } from '../analytics/WorkoutFeedback.jsx'
+import '../analytics/analytics.css'
 
 export function WorkoutExecution({ setPage, token, workout, initialPrescriptionId = '', refreshBackend }) {
   const prescriptions=workoutPrescriptions(workout)
@@ -23,10 +25,13 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
   const [busy,setBusy]=useState('')
   const [error,setError]=useState('')
   const [finalNotes,setFinalNotes]=useState('')
+  const [feeling,setFeeling]=useState('')
+  const [loadFeedback,setLoadFeedback]=useState('')
   const [videoSrc,setVideoSrc]=useState('')
   const [videoLoading,setVideoLoading]=useState(false)
   const videoRef=useRef(null)
   const touchedWeightRef=useRef(new Set())
+  const savedFeedbackRef=useRef(false)
   const feedback=useFeedback()
   const prescription=prescriptions.find(p=>p.id===prescriptionId)||null
 
@@ -43,13 +48,19 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
       try{
         const latest=prescription?.latestSession
         const started=latest&&!latest.completedAt?latest:await apiRequest(`/workouts/${workout.id}/start`,{token,method:'POST',body:{prescriptionId}})
-        const data=await apiRequest(`/sessions/${started.id}`,{token})
+        const [data,previous,storedFeedback]=await Promise.all([
+          apiRequest(`/sessions/${started.id}`,{token}),
+          apiRequest(`/sessions/${started.id}/previous-performance`,{token}).catch(()=>[]),
+          apiRequest(`/sessions/${started.id}/feedback`,{token}).catch(()=>null)
+        ])
+        const previousById=new Map(previous.map(x=>[x.exerciseId,x]))
+        data.exercises=(data.exercises||[]).map(ex=>({...ex,lastPerformance:previousById.get(ex.id)||null}))
         if(cancelled)return
         const nextDrafts={},nextSaved={},flat=[]
         touchedWeightRef.current=new Set()
         for(const ex of data.exercises||[]){
           const exLogs=(data.logs||[]).filter(item=>item.exerciseId===ex.id)
-          let carryWeight=ex.lastWeight!=null?ex.lastWeight:ex.suggestedWeight
+          let carryWeight=ex.lastPerformance?.weight??ex.lastWeight??ex.suggestedWeight
           for(let n=1;n<=ex.sets;n++){
             const log=exLogs.find(item=>item.setNumber===n)
             const key=`${ex.id}:${n}`
@@ -67,6 +78,7 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
         setCurrentStep(firstPending<0?Math.max(0,flat.length-1):firstPending)
         setShowSummary(firstPending<0&&flat.length>0)
         setFinalNotes(data.notes||'')
+        setFeeling(storedFeedback?.feeling||'');setLoadFeedback(storedFeedback?.loadFeedback||'');savedFeedbackRef.current=Boolean(storedFeedback?.feeling||storedFeedback?.loadFeedback)
       }catch(e){if(!cancelled)setError(e.message)}
       finally{if(!cancelled)setLoading(false)}
     }
@@ -175,6 +187,10 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
     if(!session)return
     setBusy('finish');setError('')
     try{
+      if(feeling||loadFeedback||savedFeedbackRef.current){
+        await apiRequest(`/sessions/${session.id}/feedback`,{token,method:'PUT',body:{feeling:feeling||null,loadFeedback:loadFeedback||null}})
+        savedFeedbackRef.current=true
+      }
       await apiRequest(`/sessions/${session.id}/complete`,{token,method:'POST',body:{notes:finalNotes}})
       await refreshBackend()
       feedback.success('Treino concluído','Sua execução foi salva no histórico.',{key:'workout-completed'})
@@ -255,6 +271,7 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
       <h1>Mandou bem.</h1>
       <p>Você concluiu {savedCount} de {totalSets} séries. Revise se quiser ou finalize para salvar no histórico.</p>
       <div className="story-summary-stats"><div><strong>{exercises.length}</strong><span>exercícios</span></div><div><strong>{totalSets}</strong><span>séries</span></div><div><strong>{percent}%</strong><span>progresso</span></div></div>
+      <WorkoutFeedback feeling={feeling} setFeeling={setFeeling} load={loadFeedback} setLoad={setLoadFeedback}/>
       <label className="story-final-note"><span>Observação final <small>opcional</small></span><textarea value={finalNotes} onChange={e=>setFinalNotes(e.target.value)} placeholder="Algo que seu treinador precisa saber?"/></label>
       <div className="story-summary-actions"><button className="secondary-btn" onClick={()=>goToStep(Math.max(0,steps.length-1))}><RotateCcw size={17}/> Revisar</button><button className="story-primary" disabled={!allSaved||busy==='finish'} onClick={finish}>{busy==='finish'?'Salvando...':'Finalizar treino'} <Trophy size={18}/></button></div>
     </main>:restMode?<main className="story-rest">
@@ -273,7 +290,7 @@ export function WorkoutExecution({ setPage, token, workout, initialPrescriptionI
 
       <section className="story-exercise-body">
         <div className="story-exercise-title"><div><span className="eyebrow">Série {step.setNumber} de {currentExerciseSetCount}</span><h1>{activeExercise.name}</h1></div>{saved[step.key]&&<span className="story-saved"><Check size={16}/> Salva</span>}</div>
-        <p className="story-prescription-line">{activeExercise.reps} reps prescritas · {activeExercise.restSeconds||0}s de descanso</p>
+        <p className="story-prescription-line">{activeExercise.reps} reps prescritas · {activeExercise.restSeconds||0}s de descanso{activeExercise.lastPerformance?` · Última série: ${activeExercise.lastPerformance.weight} kg × ${activeExercise.lastPerformance.reps} reps`:activeExercise.lastWeight!=null?` · Última carga: ${activeExercise.lastWeight} kg`:''}</p>
 
         <div className="story-input-grid">
           <label><span>Carga <small>kg</small></span><input inputMode="decimal" type="number" step="0.5" value={drafts[step.key]?.weight??''} onChange={e=>updateDraft(step.key,'weight',e.target.value)}/></label>
