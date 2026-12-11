@@ -4,12 +4,13 @@ import { apiRequest } from '../lib/api.js'
 import { initialsOf } from '../lib/format.js'
 import { useActionError, useFeedback } from '../ui/FeedbackProvider.jsx'
 import { AnalyticsPanel } from '../analytics/AnalyticsPanel.jsx'
+import { ProgressRecords } from '../analytics/ProgressRecords.jsx'
 import { csvCell } from '../analytics/format.js'
 import { Avatar } from '../ui/Brand.jsx'
 import { Badge, StatCard } from '../ui/StatCards.jsx'
 
-export function StudentDetail({ setPage, backend, studentId, token, refreshBackend }) {
-  const [tab,setTab]=useState('workouts')
+export function StudentDetail({ userId, setPage, backend, studentId, token, refreshBackend }) {
+  const [tab,setTab]=useState('progress')
   const [busy,setBusy]=useState('')
   const setError=useActionError()
   const [copyWorkout,setCopyWorkout]=useState(null)
@@ -96,12 +97,14 @@ export function StudentDetail({ setPage, backend, studentId, token, refreshBacke
   return <div className="page-stack"><button className="back-link" onClick={()=>setPage('students')}><ArrowLeft size={17}/> Voltar aos alunos</button>
     <section className="student-profile-head"><Avatar initials={initials} size="lg" src={student.avatarUrl}/><div><Badge>Aluno vinculado</Badge><h1>{student.name}</h1><p>{student.email}</p></div><div className="profile-actions"><button className="danger-outline-btn" disabled={busy==='unlink'} onClick={()=>setUnlinkOpen(true)}><UserMinus size={17}/> Desvincular</button><button className="secondary-btn" disabled={busy==='report'} onClick={downloadReport}><Download size={17}/> {busy==='report'?'Gerando...':'Relatório CSV'}</button><button className="primary-btn" onClick={()=>setPage('builder')}><Plus size={17}/> Novo treino</button></div></section>
     <div className="stats-grid"><StatCard icon={CalendarDays} label="Disponibilidade" value={student.availability?.length||0} detail="dias por semana"/><StatCard icon={Dumbbell} label="Treinos prescritos" value={workouts.length} detail="no Atlas"/><StatCard icon={Check} label="Treinos concluídos" value={completed.length} detail="sessões finalizadas"/></div>
-    <div className="detail-tabs"><button className={tab==='workouts'?'active':''} onClick={()=>setTab('workouts')}>Treinos criados</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>Histórico</button><button className={tab==='progress'?'active':''} onClick={()=>setTab('progress')}>Evolução</button></div>
+    <div className="detail-tabs analytics-detail-tabs"><button className={tab==='workouts'?'active':''} onClick={()=>setTab('workouts')}>Treinos criados</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}>Histórico</button><button className={tab==='progress'?'active':''} onClick={()=>setTab('progress')}>Evolução</button><button className={tab==='records'?'active':''} onClick={()=>setTab('records')}>Avaliações e metas</button></div>
 
     {tab==='workouts'&&<section className="panel no-pad"><div className="detail-workout-list">{workouts.length?workouts.map(w=><div className="detail-workout-row" key={w.id}><span className="workout-icon"><Dumbbell size={18}/></span><div><strong>{w.name}</strong><small>{w.estimatedMinutes||0} min · {(w.scheduledDays||[]).map(d=>['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d]).join(' · ')||'Sem dias'}</small></div><Badge tone={w.status==='Realizado'?'green':w.status==='Não Realizado'?'gray':'light'}>{w.status}</Badge><button className="secondary-btn compact export-workout-btn" disabled={!copyTargets.length} onClick={()=>openCopyWorkout(w)}><Share2 size={15}/> Exportar</button></div>):<div className="empty-state">Nenhum treino prescrito.</div>}</div></section>}
 
     {tab==='history'&&<AnalyticsPanel key={'history-'+student.id} token={token} studentId={student.id} studentName={student.name} historyOnly/>}
     {tab==='progress'&&<AnalyticsPanel key={'progress-'+student.id} token={token} studentId={student.id} studentName={student.name}/>}
+
+    {tab==='records'&&<ProgressRecords token={token} studentId={student.id} userId={userId}/>}
 
     {unlinkOpen&&<div className="modal-backdrop" onClick={()=>busy!=='unlink'&&setUnlinkOpen(false)}><div className="standard-modal unlink-student-modal" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" disabled={busy==='unlink'} onClick={()=>setUnlinkOpen(false)}><X size={18}/></button>
