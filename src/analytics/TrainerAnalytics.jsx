@@ -1,3 +1,4 @@
+import { AnalyticsErrorBoundary } from './AnalyticsErrorBoundary.jsx'
 import React,{useState} from 'react'
 import { ChevronRight,TrendingUp } from 'lucide-react'
 import { useAnalytics } from './useAnalytics.js'
@@ -5,7 +6,7 @@ import { AnalyticsState,Metric,PeriodFilter } from './AnalyticsPrimitives.jsx'
 import { metric,dateLabel } from './format.js'
 import './analytics.css'
 
-export function TrainerAnalytics({token,onOpenStudent}){
+function TrainerAnalyticsContent({token,onOpenStudent}){
   const [days,setDays]=useState(30)
   const [filter,setFilter]=useState('all')
   const {data,loading,error,retry}=useAnalytics(token,'/trainer/analytics',days)
@@ -26,3 +27,5 @@ export function TrainerAnalytics({token,onOpenStudent}){
     </>}
   </section>
 }
+
+export function TrainerAnalytics(props){return <AnalyticsErrorBoundary key={props.studentId||'self'}><TrainerAnalyticsContent {...props}/></AnalyticsErrorBoundary>}

@@ -1,3 +1,4 @@
+import { AnalyticsErrorBoundary } from './AnalyticsErrorBoundary.jsx'
 import React,{useState} from 'react'
 import { Activity,CalendarDays,Dumbbell,MessageCircle,TrendingUp,Download } from 'lucide-react'
 import { useAnalytics } from './useAnalytics.js'
@@ -8,7 +9,7 @@ import { TrainingCalendar } from './Calendar.jsx'
 import { metric,dateLabel,FEELING,LOAD,downloadAnalytics } from './format.js'
 import './analytics.css'
 
-export function AnalyticsPanel({token,studentId,studentName,historyOnly=false}){
+function AnalyticsPanelContent({token,studentId,studentName,historyOnly=false}){
   const [days,setDays]=useState(30)
   const [limit,setLimit]=useState(10)
   const path=studentId?'/trainer/students/'+studentId+'/analytics':'/analytics/me'
@@ -34,3 +35,5 @@ export function AnalyticsPanel({token,studentId,studentName,historyOnly=false}){
     {data&&<section className="panel analytics-section"><div className="panel-head"><div><h3>{historyOnly?'Histórico de sessões':'Sessões e feedback'}</h3><p>Registros concluídos no período.</p></div><MessageCircle size={20}/></div>{records.length?records.slice(0,limit).map(r=><div key={r.id} className="analytics-session"><div><strong>{r.workoutName}</strong><small>{dateLabel(r.completedAt)}{r.startedAt?' · '+metric(Math.max(0,(new Date(r.completedAt)-new Date(r.startedAt))/60000),' min'):''}</small></div>{(r.feeling||r.loadFeedback)&&<span>{[FEELING[r.feeling],LOAD[r.loadFeedback]].filter(Boolean).join(' · ')}</span>}{r.notes&&<p>{r.notes}</p>}</div>):<p className="analytics-empty">Nenhuma sessão concluída neste período.</p>}{records.length>limit&&<button className="secondary-btn" onClick={()=>setLimit(n=>n+10)}>Ver mais sessões</button>}</section>}
   </div>
 }
+
+export function AnalyticsPanel(props){return <AnalyticsErrorBoundary key={props.studentId||'self'}><AnalyticsPanelContent {...props}/></AnalyticsErrorBoundary>}
