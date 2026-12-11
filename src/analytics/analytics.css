@@ -1,0 +1,57 @@
+.analytics{min-width:0;--analytics-accent:#477800;--analytics-muted:#59636d;--analytics-soft:#f4f6f8}
+[data-theme=dark] .analytics{--analytics-accent:#B8E400;--analytics-muted:#b9c5d1;--analytics-soft:#18283d}
+.analytics-section{display:flex;flex-direction:column;gap:16px;min-width:0}
+.analytics-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.analytics-period{display:flex;flex-wrap:wrap;gap:4px}
+.analytics-period button,.analytics-feedback-options button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font-weight:650;font-size:12px;cursor:pointer}
+.analytics-period button.selected,.analytics-feedback-options button.selected{background:var(--primary);border-color:var(--primary);color:#0B1B3A}
+.analytics-period button:focus-visible,.analytics-student:focus-visible,.analytics-feedback-options button:focus-visible{outline:2px solid var(--analytics-accent,#477800);outline-offset:3px}
+.analytics-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.analytics-metric{display:flex;flex-direction:column;gap:4px;background:var(--analytics-soft);border-radius:12px;padding:16px;min-width:0}
+.analytics-metric span,.analytics-metric small,.analytics-help,.analytics-session small,.analytics-student small{font-size:12px;color:var(--analytics-muted);line-height:1.45;overflow-wrap:anywhere}
+.analytics-metric strong{font-size:clamp(18px,2.5vw,26px);font-family:Manrope,inherit;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.analytics-help{margin:0}
+.analytics-field{display:grid;gap:8px;font-size:12px;font-weight:700}
+.analytics-field select{min-height:48px;width:100%;max-width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface);color:inherit}
+[data-theme=dark] .analytics-field select{background:#18283d;color:#f4f7fb}
+.analytics-chart{width:100%;min-width:0;max-width:720px;margin:auto}
+.analytics-chart svg{display:block;width:100%;height:auto;max-height:300px;overflow:visible}
+.analytics-chart svg text{font-size:10px;fill:var(--analytics-muted)}
+.analytics-chart small{display:block;text-align:center;font-size:12px;color:var(--analytics-muted)}
+.analytics-gridline{stroke:var(--line);stroke-dasharray:4 4}
+.analytics-line{stroke:var(--analytics-accent)}
+.analytics-dot{fill:var(--analytics-accent);stroke:var(--surface);stroke-width:1}
+.analytics-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.analytics-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-height:320px;overflow:auto}
+.analytics-calendar span{display:grid;place-items:center;min-height:28px;border-radius:6px;background:var(--analytics-soft);font-size:11px;color:var(--analytics-muted);font-variant-numeric:tabular-nums}
+.analytics-calendar span.trained{background:var(--primary);color:#0B1B3A;font-weight:800}
+.analytics-set-row{display:grid;grid-template-columns:minmax(52px,.65fr) repeat(2,minmax(0,1fr));gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:12px}
+.analytics-set-row div{display:grid;gap:4px}.analytics-set-row small{color:var(--analytics-muted)}
+.analytics-history details{border-top:1px solid var(--line);padding:8px 0;font-size:12px}
+.analytics-history summary{cursor:pointer;min-height:44px;padding:8px 0;font-weight:700}
+.analytics-history summary span{float:right;color:var(--analytics-muted);font-weight:500}
+.analytics-history details div{padding:8px 0;display:grid;gap:4px;overflow-wrap:anywhere}
+.analytics-inline{display:flex;align-items:center;gap:8px;font-size:12px}
+.analytics-empty{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:24px 8px;color:var(--analytics-muted);font-size:13px;line-height:1.5}
+.analytics-muscle{display:grid;grid-template-columns:minmax(80px,120px) minmax(0,1fr) 56px;align-items:center;gap:8px;font-size:12px}
+.analytics-muscle strong{font-weight:600;overflow-wrap:anywhere}
+.analytics-muscle-bar{display:flex;overflow:hidden;height:10px;background:var(--analytics-soft);border-radius:999px}
+.analytics-muscle-bar i{display:block;background:var(--analytics-accent)}.analytics-muscle-bar b{display:block;background:#8995a3}
+.analytics-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--analytics-muted)}
+.analytics-legend span:before{content:'';display:inline-block;width:10px;height:10px;background:var(--analytics-accent);border-radius:3px;margin-right:4px}
+.analytics-legend span+span:before{background:#8995a3}
+.analytics-session,.analytics-alert{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
+.analytics-session>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.analytics-session p,.analytics-alert span{color:var(--analytics-muted);font-size:12px;line-height:1.5;margin:0}
+.analytics-student{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) 20px;align-items:center;gap:8px;text-align:left;min-height:64px;padding:12px 0;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.analytics-student div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.analytics-student-status strong{font-size:12px}
+.analytics-post-feedback{width:100%;display:grid;gap:8px;text-align:left}
+.analytics-post-feedback p{font-size:12px;margin:0}
+.analytics-feedback{border:0;padding:0;margin:0;min-width:0}
+.analytics-feedback legend{font-size:12px;font-weight:700;margin-bottom:8px}
+.analytics-feedback legend small{font-weight:400;opacity:.7}
+.analytics-feedback-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.analytics-feedback-options button{padding:8px 4px}
+@media(max-width:900px){.analytics-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-two{grid-template-columns:1fr}}
+@media(max-width:420px){.analytics-metric{padding:12px 8px}.analytics-period button{padding:8px}.analytics-student{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 16px}.analytics-student strong{font-size:12px}}
