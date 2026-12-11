@@ -84,3 +84,7 @@
 .analytics-calendar .weekday{background:transparent;font-weight:700}
 .analytics-calendar .calendar-spacer{background:transparent}
 @media(max-width:420px){.analytics-measure-values{grid-template-columns:1fr}.analytics-actions button{flex:1}.analytics-record summary span{float:none;display:block;margin-left:16px}}
+
+.analytics-muscle-map{--analytics-muscle-neutral:#dce2e7}
+[data-theme=dark] .analytics-muscle-map{--analytics-muscle-neutral:#35465a}
+.analytics-muscle-empty{margin:0;text-align:center;color:var(--analytics-muted);font-size:12px;line-height:1.5}
