@@ -10,8 +10,7 @@ Executa quality gates, testes e build.
 
 ## Invariantes automatizados
 
-- novos arquivos JS/JSX: máximo de 350 linhas;
-- `src/App.jsx` está temporariamente grandfathered e gera aviso;
+- todos os arquivos JS/JSX/MJS em `src/`: máximo de 350 linhas, sem exceção;
 - "intensidade" não pode reaparecer no código-fonte;
 - a URL antiga do ControlFinance não pode reaparecer.
 
@@ -19,4 +18,4 @@ Executa quality gates, testes e build.
 
 Não transformar toda dívida antiga em erro de uma vez. Primeiro impedir dívida nova; depois reduzir o legado em cortes por responsabilidade.
 
-Próximo alvo: extrair autenticação e navegação de `src/App.jsx`, verificando a aplicação após cada corte.
+A extração das telas e navegação de `src/App.jsx` removeu a exceção de tamanho. Preservar as fronteiras e verificar a aplicação após cada mudança.

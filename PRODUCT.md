@@ -38,7 +38,6 @@ Cadastro, login, sessão persistente, logout, perfis, convite por link, disponib
 ## Lacunas conhecidas
 
 - a API possui edição de exercício, mas a interface ainda não oferece todo o fluxo;
-- `src/App.jsx` é um arquivo legado grande e será refatorado incrementalmente;
 - o backend dedicado ainda contém partes herdadas do ControlFinance.
 
 ## Fora do escopo atual
