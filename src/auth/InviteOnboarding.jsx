@@ -11,6 +11,8 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
   const [name,setName]=useState('')
   const [email,setEmail]=useState('')
   const [password,setPassword]=useState('')
+  const [code,setCode]=useState('')
+  const [verification,setVerification]=useState(false)
   const [auth,setAuth]=useState(null)
   const [days,setDays]=useState([])
   const [busy,setBusy]=useState(false)
@@ -34,8 +36,9 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
     setBusy(true);setError('')
     try{
       const data=await apiRequest('/auth/register',{method:'POST',body:{
-        name,email,password,inviteToken
+        name,email,password,inviteToken,verificationCode:code
       }})
+      if(data.verificationRequired){setVerification(true);return}
       setAuth(data)
       setStage('availability')
     }catch(e){setError(e.message)}finally{setBusy(false)}
@@ -104,7 +107,8 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
         <div className="input-wrap"><Mail size={18}/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="voce@email.com"/></div>
         <label className="field-label">Crie uma senha</label>
         <div className="input-wrap"><Lock size={18}/><input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></div>
-        <button className="auth-primary auth-submit" disabled={!name||!email||password.length<8||busy} onClick={register}>{busy?'Criando conta...':'Criar conta e aceitar convite'} <ChevronRight size={18}/></button>
+        {verification&&<label className="field-label">Código de confirmação<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e=>setCode(e.target.value)}/></label>}
+        <button className="auth-primary auth-submit" disabled={!name||!email||password.length<8||busy||(verification&&code.length!==8)} onClick={register}>{busy?'Criando conta...':verification?'Confirmar e aceitar convite':'Enviar código'} <ChevronRight size={18}/></button>
       </>}
 
       {stage==='login'&&<>
@@ -132,3 +136,4 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
     </div>
   </div>
 }
+

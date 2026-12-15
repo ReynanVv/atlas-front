@@ -23,7 +23,7 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
 
   const chooseAvatar=async file=>{
     if(!file)return
-    if(!file.type.startsWith('image/')){setError('Selecione uma imagem.');return}
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Selecione uma imagem.');return}
     if(file.size>1024*1024){setError('A foto deve ter no máximo 1 MB.');return}
     try{setImage(await fileToDataUrl(file));setError('')}catch(e){setError(e.message)}
   }
@@ -51,7 +51,7 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
     <button type="button" role="switch" aria-checked={darkMode} className="panel theme-setting" onClick={onToggleTheme}><strong>Modo escuro</strong><span className="theme-switch" aria-hidden="true" /></button>
     <div className={hasTrainer?'profile-page-grid':'profile-page-grid single'}>
       <section className="panel profile-main-card">
-        <div className="profile-page-photo"><Avatar initials={initialsOf(name)} size="lg" src={image||user?.avatarUrl}/><label className="secondary-btn compact"><Upload size={16}/> Alterar foto<input type="file" accept="image/*" onChange={e=>chooseAvatar(e.target.files?.[0])}/></label></div>
+        <div className="profile-page-photo"><Avatar initials={initialsOf(name)} size="lg" src={image||user?.avatarUrl}/><label className="secondary-btn compact"><Upload size={16}/> Alterar foto<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>chooseAvatar(e.target.files?.[0])}/></label></div>
         <div className="form-grid"><label className="span-2"><span>Nome</span><input value={name} onChange={e=>setName(e.target.value)} /></label><label className="span-2"><span>E-mail</span><input value={user?.email||''} disabled /></label><label className="span-2"><span>Gênero para personalização visual</span><select value={gender} onChange={e=>setGender(e.target.value)}>{VISUAL_GENDERS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select><small className="visual-profile-help">Personaliza as ilustrações dos exercícios e do mapa muscular. Não altera seus treinos ou métricas.</small></label></div>
         {!hasTrainer&&<div className="profile-save-footer">{saveButton}</div>}
       </section>
@@ -67,3 +67,4 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
     </section>
   </div>
 }
+

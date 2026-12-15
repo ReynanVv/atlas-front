@@ -1,14 +1,18 @@
 import { useCallback, useRef, useState } from 'react'
 import { Check, Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react'
 import { apiRequest } from '../lib/api.js'
+import PasswordRecovery from '../auth/PasswordRecovery.jsx'
 import GoogleSignInButton from './GoogleSignInButton.jsx'
 import atlasLogo from '../img/logo.png'
 
 export default function AuthScreen({ onEnter }) {
+  const [recover,setRecover]=useState(false)
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code,setCode] = useState('')
+  const [verification,setVerification] = useState(false)
   const [registerRole, setRegisterRole] = useState('trainer')
   const [googlePending, setGooglePending] = useState(null)
   const [busy, setBusy] = useState('')
@@ -22,6 +26,7 @@ export default function AuthScreen({ onEnter }) {
     setShowPassword(false)
     setGooglePending(null)
     setMode(nextMode)
+    setVerification(false);setCode('')
     requestAnimationFrame(() => firstInput.current?.focus())
   }
 
@@ -51,8 +56,9 @@ export default function AuthScreen({ onEnter }) {
     try {
       const data = await apiRequest('/auth/register', {
         method: 'POST',
-        body: { name: name.trim(), email: email.trim(), password, role: registerRole },
+        body: { name: name.trim(), email: email.trim(), password, role: registerRole, verificationCode: code },
       })
+      if(data.verificationRequired){setVerification(true);return}
       onEnter(data.token, data.user)
     } catch (e) {
       setError(e.message)
@@ -92,6 +98,7 @@ export default function AuthScreen({ onEnter }) {
 
   const passwordReady = password.length >= 8
 
+  if(recover)return <PasswordRecovery onBack={()=>setRecover(false)}/>
   return <div className="auth-screen">
     <main className="auth-layout">
       <section className="auth-editorial">
@@ -220,6 +227,7 @@ export default function AuthScreen({ onEnter }) {
                 </button>
               </div>
 
+              <button type="button" className="secondary-btn" onClick={()=>setRecover(true)}>Esqueci minha senha</button>
               <button className="auth-primary auth-submit" type="submit" disabled={!!busy}>
                 {busy === 'login' ? <><span className="loading-spinner" aria-hidden="true" /> Entrando...</> : 'Entrar'}
               </button>
@@ -318,8 +326,9 @@ export default function AuthScreen({ onEnter }) {
                 Mínimo de 8 caracteres
               </small>
 
+              {verification&&<label className="field-label">Código de 8 dígitos enviado ao e-mail<input inputMode="numeric" autoComplete="one-time-code" maxLength={8} pattern="[0-9]{8}" required value={code} onChange={e=>setCode(e.target.value)}/></label>}
               <button className="auth-primary auth-submit" type="submit" disabled={!!busy}>
-                {busy === 'register' ? <><span className="loading-spinner" aria-hidden="true" /> Criando...</> : 'Criar conta'}
+                {busy === 'register'  ? <><span className="loading-spinner" aria-hidden="true" /> Criando...</> : verification?'Confirmar cadastro':'Enviar código'}
               </button>
             </form>
           )}
@@ -328,3 +337,4 @@ export default function AuthScreen({ onEnter }) {
     </main>
   </div>
 }
+

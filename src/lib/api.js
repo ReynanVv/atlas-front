@@ -32,7 +32,8 @@ export function serializeSession(token, user) {
 
 export function readStoredSession() {
   try {
-    return parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))
+    localStorage.removeItem(SESSION_STORAGE_KEY)
+    return parseStoredSession(sessionStorage.getItem(SESSION_STORAGE_KEY))
   } catch {
     return null
   }
@@ -41,8 +42,9 @@ export function readStoredSession() {
 export function storeSession(token, user) {
   try {
     const value = serializeSession(token, user)
-    if (value) localStorage.setItem(SESSION_STORAGE_KEY, value)
-    else localStorage.removeItem(SESSION_STORAGE_KEY)
+    if (value) sessionStorage.setItem(SESSION_STORAGE_KEY, value)
+    else sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {}
 }
 
@@ -81,3 +83,4 @@ export function fileToDataUrl(file) {
     reader.readAsDataURL(file)
   })
 }
+

@@ -1,4 +1,3 @@
-const DIRECT_VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv|ogg)(\?|#|$)/i
 const YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/
 const VIMEO_ID_RE = /^\d{6,12}$/
 const DRIVE_ID_RE = /^[a-zA-Z0-9_-]{15,80}$/
@@ -8,7 +7,7 @@ export function normalizeVideoUrl(raw) {
   if (!trimmed) return ''
   if (/^(blob:|data:video\/)/i.test(trimmed)) return trimmed
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
-    return /^https?:\/\//i.test(trimmed) ? trimmed : ''
+    return /^https:\/\//i.test(trimmed) ? trimmed : ''
   }
   return `https://${trimmed}`
 }
@@ -78,7 +77,7 @@ export function resolveVideoMedia(raw, { autoPlay = false, loop = false } = {}) 
       kind: 'iframe',
       provider: 'youtube',
       providerLabel: 'YouTube',
-      embedUrl: `https://www.youtube.com/embed/${youtubeId}?${params.toString()}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`,
       originalUrl: url.href,
     }
   }
@@ -112,9 +111,6 @@ export function resolveVideoMedia(raw, { autoPlay = false, loop = false } = {}) 
     }
   }
 
-  if (DIRECT_VIDEO_RE.test(url.pathname + url.search)) {
-    return { kind: 'video', src: url.href, originalUrl: url.href }
-  }
-
-  return { kind: 'video-or-link', src: url.href, originalUrl: url.href }
+  return { kind: 'external', originalUrl: url.href }
 }
+
