@@ -48,7 +48,7 @@ export function storeSession(token, user) {
   } catch {}
 }
 
-export async function apiRequest(path, { token, method = 'GET', body } = {}) {
+async function requestOne(path, { token, method = 'GET', body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
@@ -63,7 +63,25 @@ export async function apiRequest(path, { token, method = 'GET', body } = {}) {
     error.status = response.status
     throw error
   }
-  return payload
+  return {payload,nextOffset:response.headers?.get('X-Atlas-Next-Offset')}
+}
+
+export async function apiRequest(path, options={}) {
+  const first=await requestOne(path,options)
+  if(!first.nextOffset || !Array.isArray(first.payload) || !['/workouts','/templates','/exercises'].includes(path.split('?')[0]))return first.payload
+  const result=[...first.payload]
+  let offset=Number(first.nextOffset)
+  for(let page=1;Number.isInteger(offset)&&offset>0&&page<100;page++){
+    const [base,query]=path.split('?');const params=new URLSearchParams(query);params.set('offset',String(offset))
+    const next=await requestOne(base+'?'+params.toString(),options)
+    if(!Array.isArray(next.payload))throw new Error('Resposta de paginação inválida.')
+    result.push(...next.payload)
+    if(!next.nextOffset)return result
+    const following=Number(next.nextOffset)
+    if(following<=offset)throw new Error('Resposta de paginação inválida.')
+    offset=following
+  }
+  throw new Error('A listagem excedeu o limite. Refine a consulta.')
 }
 
 export async function apiBlob(path, token) {
