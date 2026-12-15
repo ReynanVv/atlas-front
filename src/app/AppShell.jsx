@@ -159,13 +159,19 @@ export function AppShell({ darkMode, onToggleTheme }) {
   const editWorkout=id=>{setSelectedTemplateId('');setSelectedWorkoutId(id);setBuilderSeedExercises([]);setPage('builder')}
   const useSelectionInWorkout=items=>{if(!items.length)return;setSelectedTemplateId('');setSelectedWorkoutId('');setBuilderSeedExercises(items);setExerciseSelection([]);setPage('builder')}
 
-  const logout=async()=>{
-    sessionVersion.current++
+  const logout=async(all=false)=>{
     const currentToken=token
+    const revokeAll=all===true
+    const performedFirst=currentToken==='cookie-session'||revokeAll
+    if(performedFirst&&currentToken){
+      try{await apiRequest(revokeAll?'/auth/logout-all':'/auth/logout',{token:currentToken,method:'POST'})}
+      catch(e){if(e.status!==401){feedback.warning('Sessão não encerrada','Não foi possível revogar a sessão. Tente novamente.');return}}
+    }
+    sessionVersion.current++
     backendRequest.current+=1;setLoadedScope('');setBackendError('')
     storeSession('');setToken('');setUser(null);setBackend(emptyBackend)
     setSelectedStudentId('');setSelectedWorkoutId('');setSelectedPrescriptionId('');setSelectedTemplateId('');setExerciseSelection([]);setBuilderSeedExercises([]);setPage('home')
-    if(currentToken)try{await apiRequest('/auth/logout',{token:currentToken,method:'POST'})}catch{feedback.warning('Sessão encerrada neste dispositivo','Não foi possível confirmar a revogação no servidor. O token expira automaticamente.')}
+    if(currentToken&&!performedFirst)try{await apiRequest('/auth/logout',{token:currentToken,method:'POST'})}catch{feedback.warning('Sessão encerrada neste dispositivo','Não foi possível confirmar a revogação no servidor. O token expira automaticamente.')}
   }
 
   const isAuthSurface = Boolean(inviteToken || restoringSession || !token || !user)

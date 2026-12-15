@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from 'react'
 import { Check, Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react'
 import { apiRequest } from '../lib/api.js'
+import MfaPrompt from '../auth/MfaPrompt.jsx'
 import PasswordRecovery from '../auth/PasswordRecovery.jsx'
 import GoogleSignInButton from './GoogleSignInButton.jsx'
 import atlasLogo from '../img/logo.png'
 
 export default function AuthScreen({ onEnter }) {
+  const [mfaPending,setMfaPending]=useState(null)
   const [recover,setRecover]=useState(false)
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
@@ -30,16 +32,17 @@ export default function AuthScreen({ onEnter }) {
     requestAnimationFrame(() => firstInput.current?.focus())
   }
 
-  const loginReal = async event => {
-    event.preventDefault()
+  const loginReal = async (event,mfaCode) => {
+    event?.preventDefault()
     if (busy) return
     setBusy('login')
     setError('')
     try {
       const data = await apiRequest('/auth/login', {
         method: 'POST',
-        body: { email: email.trim(), password },
+        body: { email: email.trim(), password, mfaCode },
       })
+      if(data.mfaRequired){setMfaPending({type:'password'});return}
       onEnter(data.token, data.user)
     } catch (e) {
       setError(e.message)
@@ -67,13 +70,14 @@ export default function AuthScreen({ onEnter }) {
     }
   }
 
-  const submitGoogle = useCallback(async (googleAuth, explicitRole) => {
+  const submitGoogle = useCallback(async (googleAuth, explicitRole, mfaCode) => {
     if (busy) return
     setBusy('google')
     setError('')
     try {
-      const body = explicitRole ? { ...googleAuth, role: explicitRole } : { ...googleAuth }
+      const body = explicitRole ? { ...googleAuth, role: explicitRole,mfaCode } : { ...googleAuth,mfaCode }
       const data = await apiRequest('/auth/google', { method: 'POST', body })
+      if(data.mfaRequired){setMfaPending({type:'google',googleAuth,explicitRole});return}
       if (data?.needsRole) {
         setGooglePending({ googleAuth, profile: data.profile || {} })
         return
@@ -108,7 +112,7 @@ export default function AuthScreen({ onEnter }) {
       </section>
 
       <section className="auth-form-card" aria-label="Acesso ao Atlas">
-        {googlePending ? (
+        {mfaPending ? <MfaPrompt error={error} busy={Boolean(busy)} onCancel={()=>{setMfaPending(null);setGooglePending(null);setError('');setPassword('')}} onSubmit={value=>mfaPending.type==='google'?submitGoogle(mfaPending.googleAuth,mfaPending.explicitRole,value):loginReal(null,value)}/> : googlePending ? (
           <form className="auth-form-body auth-google-role" onSubmit={confirmGoogleRole} aria-busy={Boolean(busy)}>
             <div className="auth-form-head">
               <h2>Olá, {googlePending.profile.name || 'atleta'}</h2>

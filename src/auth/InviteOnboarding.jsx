@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Lock, LogIn, Mail, UserPlus, UserRound } from 'lucide-react'
 import { apiRequest } from '../lib/api.js'
+import MfaPrompt from './MfaPrompt.jsx'
 import GoogleSignInButton from '../ui/GoogleSignInButton.jsx'
 import { Logo } from '../ui/Brand.jsx'
 import { Badge } from '../ui/StatCards.jsx'
 
 export function InviteOnboarding({ inviteToken, onComplete }) {
+  const [mfaPending,setMfaPending]=useState(null)
   const [invite,setInvite]=useState(null)
   const [stage,setStage]=useState('loading')
   const [name,setName]=useState('')
@@ -44,10 +46,11 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
 
-  const loginAndAccept=async()=>{
+  const loginAndAccept=async mfaCode=>{
     setBusy(true);setError('')
     try{
-      const data=await apiRequest('/auth/login',{method:'POST',body:{email,password}})
+      const data=await apiRequest('/auth/login',{method:'POST',body:{email,password,mfaCode:typeof mfaCode==='string'?mfaCode:undefined}})
+      if(data.mfaRequired){setMfaPending({type:'password'});setStage('mfa');return}
       await apiRequest('/invitations/accept-token',{token:data.token,method:'POST',body:{token:inviteToken}})
       const me=await apiRequest('/me',{token:data.token})
       setAuth({token:data.token,user:me.user})
@@ -55,10 +58,11 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
 
-  const googleAccept=async googleAuth=>{
+  const googleAccept=async (googleAuth,mfaCode)=>{
     setBusy(true);setError('')
     try{
-      const data=await apiRequest('/auth/google',{method:'POST',body:{...googleAuth,inviteToken}})
+      const data=await apiRequest('/auth/google',{method:'POST',body:{...googleAuth,inviteToken,mfaCode}})
+      if(data.mfaRequired){setMfaPending({type:'google',googleAuth});setStage('mfa');return}
       setAuth({token:data.token,user:data.user})
       setStage('availability')
     }catch(e){setError(e.message)}finally{setBusy(false)}
@@ -83,6 +87,7 @@ export function InviteOnboarding({ inviteToken, onComplete }) {
     <div className="invite-flow-card">
       <div className="invite-flow-top"><Logo/><Badge>Convite de {invite?.trainerName}</Badge></div>
 
+      {stage==='mfa'&&<MfaPrompt error={error} busy={busy} onCancel={()=>{setMfaPending(null);setPassword('');setStage('choice');setError('')}} onSubmit={val=>mfaPending?.type==='google'?googleAccept(mfaPending.googleAuth,val):loginAndAccept(val)}/>}
       {stage==='choice'&&<>
         <span className="eyebrow">Você foi convidado</span>
         <h1>Treine com {invite?.trainerName}</h1>

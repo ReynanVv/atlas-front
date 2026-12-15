@@ -1,3 +1,4 @@
+import MfaSettings from './MfaSettings.jsx'
 import React, { useEffect, useState } from 'react'
 import { Check, Lock, LogOut, Upload, UsersRound } from 'lucide-react'
 import { apiRequest, fileToDataUrl } from '../lib/api.js'
@@ -61,9 +62,11 @@ export function AccountPage({ user, token, onUserChange, onLogout, darkMode, onT
       </section>}
     </div>
     {hasTrainer&&<div className="profile-save-row">{saveButton}</div>}
+    <MfaSettings token={token}/>
     <section className="panel account-session-card">
       <div><h3>Sessão</h3><p>Encerre seu acesso neste dispositivo.</p></div>
-      <button className="danger-outline-btn account-logout-btn" onClick={onLogout}><LogOut size={17}/> Sair da conta</button>
+      <button className="danger-outline-btn account-logout-btn" onClick={()=>onLogout()}><LogOut size={17}/> Sair da conta</button>
+      <button className="secondary-btn" onClick={()=>onLogout(true)}>Encerrar todas as sessões</button>
     </section>
   </div>
 }

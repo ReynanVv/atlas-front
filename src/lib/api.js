@@ -1,6 +1,8 @@
 const DEFAULT_API_URL = 'https://atlas-api-vkr4.onrender.com/atlas-api'
 
 export const API_URL = String(import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(/\/$/, '')
+const COOKIE_MODE=import.meta.env?.VITE_ATLAS_COOKIE_AUTH==='true'
+const COOKIE_MARKER='cookie-session'
 const SESSION_STORAGE_KEY = 'atlas.auth.token'
 
 export function parseStoredSession(value) {
@@ -33,7 +35,9 @@ export function serializeSession(token, user) {
 export function readStoredSession() {
   try {
     localStorage.removeItem(SESSION_STORAGE_KEY)
-    return parseStoredSession(sessionStorage.getItem(SESSION_STORAGE_KEY))
+    const stored=parseStoredSession(sessionStorage.getItem(SESSION_STORAGE_KEY))
+    if(COOKIE_MODE&&stored?.token!==COOKIE_MARKER){sessionStorage.removeItem(SESSION_STORAGE_KEY);return {token:COOKIE_MARKER}}
+    return stored
   } catch {
     return null
   }
@@ -51,9 +55,10 @@ export function storeSession(token, user) {
 async function requestOne(path, { token, method = 'GET', body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
+    ...(COOKIE_MODE?{credentials:'include'}:{}),
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token && token!==COOKIE_MARKER ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -85,7 +90,7 @@ export async function apiRequest(path, options={}) {
 }
 
 export async function apiBlob(path, token) {
-  const response = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
+  const response = await fetch(`${API_URL}${path}`, { ...(COOKIE_MODE?{credentials:'include'}:{}), headers: token&&token!==COOKIE_MARKER?{Authorization:`Bearer ${token}`}:{} })
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     throw new Error(payload?.error || 'Não foi possível carregar o arquivo.')
