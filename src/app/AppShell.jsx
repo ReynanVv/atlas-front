@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { apiRequest, readStoredSession, storeSession } from '../lib/api.js'
 import { removeExerciseSelection, toggleExerciseSelection } from '../lib/selection.js'
+import {useFeedback} from '../ui/FeedbackProvider.jsx'
 import AuthScreen from '../ui/AuthScreen.jsx'
 import LoadingStatus from '../ui/LoadingStatus.jsx'
 import { Logo } from '../ui/Brand.jsx'
@@ -23,6 +24,7 @@ import { Workouts } from '../workouts/Workouts.jsx'
 import { TemplateBuilder, WorkoutBuilder } from '../workouts/WorkoutBuilder.jsx'
 
 export function AppShell({ darkMode, onToggleTheme }) {
+  const feedback=useFeedback()
   const inviteToken = new URLSearchParams(window.location.search).get('invite')
   const emptyBackend={invitations:[],students:[],workouts:[],availability:[],exercises:[],templates:[],progress:null,dashboard:null,publicTrainers:[]}
   const [token,setToken]=useState('')
@@ -157,13 +159,19 @@ export function AppShell({ darkMode, onToggleTheme }) {
   const editWorkout=id=>{setSelectedTemplateId('');setSelectedWorkoutId(id);setBuilderSeedExercises([]);setPage('builder')}
   const useSelectionInWorkout=items=>{if(!items.length)return;setSelectedTemplateId('');setSelectedWorkoutId('');setBuilderSeedExercises(items);setExerciseSelection([]);setPage('builder')}
 
-  const logout=()=>{
-    sessionVersion.current++
+  const logout=async(all=false)=>{
     const currentToken=token
+    const revokeAll=all===true
+    const performedFirst=currentToken==='cookie-session'||revokeAll
+    if(performedFirst&&currentToken){
+      try{await apiRequest(revokeAll?'/auth/logout-all':'/auth/logout',{token:currentToken,method:'POST'})}
+      catch(e){if(e.status!==401){feedback.warning('Sessão não encerrada','Não foi possível revogar a sessão. Tente novamente.');return}}
+    }
+    sessionVersion.current++
     backendRequest.current+=1;setLoadedScope('');setBackendError('')
     storeSession('');setToken('');setUser(null);setBackend(emptyBackend)
     setSelectedStudentId('');setSelectedWorkoutId('');setSelectedPrescriptionId('');setSelectedTemplateId('');setExerciseSelection([]);setBuilderSeedExercises([]);setPage('home')
-    if(currentToken)apiRequest('/auth/logout',{token:currentToken,method:'POST'}).catch(()=>{})
+    if(currentToken&&!performedFirst)try{await apiRequest('/auth/logout',{token:currentToken,method:'POST'})}catch{feedback.warning('Sessão encerrada neste dispositivo','Não foi possível confirmar a revogação no servidor. O token expira automaticamente.')}
   }
 
   const isAuthSurface = Boolean(inviteToken || restoringSession || !token || !user)
@@ -215,3 +223,4 @@ export function AppShell({ darkMode, onToggleTheme }) {
     {!immersiveWorkout&&<BottomNav profile={profile} page={page} setPage={setPage} onCreateWorkout={()=>openBuilder('')} onCreateTemplate={()=>setPage('templateBuilder')}/>}
   </div>
 }
+

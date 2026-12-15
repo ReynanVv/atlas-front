@@ -58,3 +58,16 @@ test('apiRequest attaches HTTP status to thrown errors', async () => {
     globalThis.fetch = originalFetch
   }
 })
+
+test('apiRequest follows bounded pagination for existing list consumers',async()=>{
+  const original=globalThis.fetch
+  const urls=[]
+  globalThis.fetch=async url=>{
+    urls.push(url)
+    return {ok:true,status:200,headers:{get:()=>urls.length===1?'25':null},json:async()=>[{id:urls.length}]}
+  }
+  try{
+    assert.deepEqual(await apiRequest('/workouts',{token:'x'}),[{id:1},{id:2}])
+    assert.match(urls[1],/offset=25/)
+  }finally{globalThis.fetch=original}
+})

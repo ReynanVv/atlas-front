@@ -28,6 +28,8 @@ export default function VideoPlayer({
     )
   }
 
+  if (media.kind === 'external') return <div className="video-fallback"><Video size={26}/><span>Vídeo externo</span><a className="primary-btn compact" href={media.originalUrl} target="_blank" rel="noopener noreferrer">Abrir vídeo <ExternalLink size={14}/></a></div>
+
   if (media.kind === 'iframe') {
     return (
       <div className={`video-embed-wrap ${className}`.trim()}>
@@ -90,3 +92,4 @@ export default function VideoPlayer({
     />
   )
 }
+

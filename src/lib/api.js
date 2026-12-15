@@ -1,6 +1,8 @@
 const DEFAULT_API_URL = 'https://atlas-api-vkr4.onrender.com/atlas-api'
 
 export const API_URL = String(import.meta.env?.VITE_API_URL || DEFAULT_API_URL).replace(/\/$/, '')
+const COOKIE_MODE=import.meta.env?.VITE_ATLAS_COOKIE_AUTH==='true'
+const COOKIE_MARKER='cookie-session'
 const SESSION_STORAGE_KEY = 'atlas.auth.token'
 
 export function parseStoredSession(value) {
@@ -32,7 +34,10 @@ export function serializeSession(token, user) {
 
 export function readStoredSession() {
   try {
-    return parseStoredSession(localStorage.getItem(SESSION_STORAGE_KEY))
+    localStorage.removeItem(SESSION_STORAGE_KEY)
+    const stored=parseStoredSession(sessionStorage.getItem(SESSION_STORAGE_KEY))
+    if(COOKIE_MODE&&stored?.token!==COOKIE_MARKER){sessionStorage.removeItem(SESSION_STORAGE_KEY);return {token:COOKIE_MARKER}}
+    return stored
   } catch {
     return null
   }
@@ -41,17 +46,19 @@ export function readStoredSession() {
 export function storeSession(token, user) {
   try {
     const value = serializeSession(token, user)
-    if (value) localStorage.setItem(SESSION_STORAGE_KEY, value)
-    else localStorage.removeItem(SESSION_STORAGE_KEY)
+    if (value) sessionStorage.setItem(SESSION_STORAGE_KEY, value)
+    else sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    localStorage.removeItem(SESSION_STORAGE_KEY)
   } catch {}
 }
 
-export async function apiRequest(path, { token, method = 'GET', body } = {}) {
+async function requestOne(path, { token, method = 'GET', body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
+    ...(COOKIE_MODE?{credentials:'include'}:{}),
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(token && token!==COOKIE_MARKER ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -61,11 +68,29 @@ export async function apiRequest(path, { token, method = 'GET', body } = {}) {
     error.status = response.status
     throw error
   }
-  return payload
+  return {payload,nextOffset:response.headers?.get('X-Atlas-Next-Offset')}
+}
+
+export async function apiRequest(path, options={}) {
+  const first=await requestOne(path,options)
+  if(!first.nextOffset || !Array.isArray(first.payload) || !['/workouts','/templates','/exercises'].includes(path.split('?')[0]))return first.payload
+  const result=[...first.payload]
+  let offset=Number(first.nextOffset)
+  for(let page=1;Number.isInteger(offset)&&offset>0&&page<100;page++){
+    const [base,query]=path.split('?');const params=new URLSearchParams(query);params.set('offset',String(offset))
+    const next=await requestOne(base+'?'+params.toString(),options)
+    if(!Array.isArray(next.payload))throw new Error('Resposta de paginação inválida.')
+    result.push(...next.payload)
+    if(!next.nextOffset)return result
+    const following=Number(next.nextOffset)
+    if(following<=offset)throw new Error('Resposta de paginação inválida.')
+    offset=following
+  }
+  throw new Error('A listagem excedeu o limite. Refine a consulta.')
 }
 
 export async function apiBlob(path, token) {
-  const response = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
+  const response = await fetch(`${API_URL}${path}`, { ...(COOKIE_MODE?{credentials:'include'}:{}), headers: token&&token!==COOKIE_MARKER?{Authorization:`Bearer ${token}`}:{} })
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}))
     throw new Error(payload?.error || 'Não foi possível carregar o arquivo.')
@@ -81,3 +106,4 @@ export function fileToDataUrl(file) {
     reader.readAsDataURL(file)
   })
 }
+

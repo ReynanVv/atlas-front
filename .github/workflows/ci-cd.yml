@@ -28,7 +28,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Verify
         run: npm run verify
@@ -46,3 +46,4 @@ jobs:
             --header "authorization: Bearer $RENDER_API_KEY" \
             --header "content-type: application/json" \
             --data "{\"commitId\":\"$COMMIT_SHA\",\"clearCache\":\"do_not_clear\",\"deployMode\":\"build_and_deploy\"}"
+

@@ -13,7 +13,7 @@ test('resolveVideoMedia converts YouTube watch, short and youtu.be URLs to embed
   const watch = resolveVideoMedia('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=12s')
   assert.equal(watch.kind, 'iframe')
   assert.equal(watch.provider, 'youtube')
-  assert.match(watch.embedUrl, /www\.youtube\.com\/embed\/dQw4w9WgXcQ/)
+  assert.match(watch.embedUrl, /www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/)
 
   const shorts = resolveVideoMedia('https://youtube.com/shorts/dQw4w9WgXcQ?feature=share', { autoPlay: true, loop: true })
   assert.equal(shorts.kind, 'iframe')
@@ -34,7 +34,7 @@ test('resolveVideoMedia handles Vimeo, Google Drive, direct MP4 and blob URLs', 
   assert.equal(drive.embedUrl, 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrSt/preview')
 
   const mp4 = resolveVideoMedia('https://cdn.example.com/demo/supino.mp4')
-  assert.equal(mp4.kind, 'video')
+  assert.equal(mp4.kind, 'external')
 
   const blob = resolveVideoMedia('blob:http://localhost:5173/1234')
   assert.equal(blob.kind, 'video')

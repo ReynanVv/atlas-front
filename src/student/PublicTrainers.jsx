@@ -12,6 +12,8 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
   const [tab,setTab]=useState(initialTab||'mine')
   const [tabInitialized,setTabInitialized]=useState(Boolean(initialTab))
   const [query,setQuery]=useState('')
+  const [offset,setOffset]=useState(0)
+  const [hasMore,setHasMore]=useState(true)
   const [busy,setBusy]=useState('')
   const [loading,setLoading]=useState(true)
   const setError=useActionError()
@@ -27,7 +29,7 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
   const feedback=useFeedback()
   const q=query.trim().toLowerCase()
   const activeList=tab==='mine'?linkedTrainers:trainers
-  const filtered=activeList.filter(t=>!q||(t.name+' '+t.email).toLowerCase().includes(q))
+  const filtered=activeList.filter(t=>!q||(t.name+' '+(t.email||'')).toLowerCase().includes(q))
 
   const loadTrainers=async()=>{
     setLoading(true);setError('')
@@ -37,7 +39,7 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
         apiRequest('/trainers/public',{token})
       ])
       setLinkedTrainers(linkedList)
-      setTrainers(publicList)
+      setTrainers(publicList);setOffset(publicList.length);setHasMore(publicList.length===100)
       if(!tabInitialized){
         setTab(linkedList.length?'mine':'discover')
         setTabInitialized(true)
@@ -48,6 +50,12 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
   }
 
   useEffect(()=>{loadTrainers()},[token])
+
+  const loadMore=async()=>{
+    setLoading(true)
+    try {const next=await apiRequest('/trainers/public?offset='+offset,{token});setTrainers(current=>[...new Map([...current,...next].map(t=>[t.id,t])).values()]);setOffset(offset+next.length);setHasMore(next.length===100)}
+    catch(e){setError(e.message)}finally{setLoading(false)}
+  }
 
   const openRequest=trainer=>{
     setRequestTrainer(trainer)
@@ -120,7 +128,7 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
           <Avatar initials={initialsOf(t.name)} size="lg" src={t.avatarUrl}/>
           <div>
             <h3>{t.name}</h3>
-            <p>{t.email}</p>
+            {t.email&&<p>{t.email}</p>}
             <RatingSummary average={t.ratingAverage} count={t.ratingCount} compact/>
             <div className="trainer-badges-row">
               <Badge tone={t.linked?'green':'light'}>{t.linked?'Vinculado':pending?'Solicitação pendente':'Perfil público'}</Badge>
@@ -142,6 +150,7 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
       {tab==='mine'&&!linkedTrainers.length&&<button type="button" className="primary-btn" onClick={()=>setTab('discover')}>Explorar professores</button>}
     </section>}
 
+    {tab==='discover'&&hasMore&&!loading&&<button className="secondary-btn" onClick={loadMore}>Carregar mais professores</button>}
     {requestTrainer&&<div className="modal-backdrop" onClick={()=>busy!==requestTrainer.id&&setRequestTrainer(null)}><div className="standard-modal trainer-request-modal" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" disabled={busy===requestTrainer.id} onClick={()=>setRequestTrainer(null)}><X size={18}/></button>
       <Avatar initials={initialsOf(requestTrainer.name)} size="lg" src={requestTrainer.avatarUrl}/>
@@ -156,7 +165,7 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
     {profileTrainer&&<div className="modal-backdrop" onClick={()=>busy!=='review'&&setProfileTrainer(null)}><div className="trainer-profile-modal" onClick={e=>e.stopPropagation()}>
       <button className="modal-close" disabled={busy==='review'} onClick={()=>setProfileTrainer(null)}><X size={18}/></button>
       {profileLoading?<LoadingStatus variant="list">Carregando perfil…</LoadingStatus>:profileData&&<>
-        <section className="trainer-profile-hero"><Avatar initials={initialsOf(profileData.trainer.name)} size="lg" src={profileData.trainer.avatarUrl}/><div><span className="eyebrow">{profileData.trainer.trainerPublic?'Perfil público':'Seu professor'}</span><h2>{profileData.trainer.name}</h2><p>{profileData.trainer.email}</p><RatingSummary average={profileData.trainer.ratingAverage} count={profileData.trainer.ratingCount}/></div></section>
+        <section className="trainer-profile-hero"><Avatar initials={initialsOf(profileData.trainer.name)} size="lg" src={profileData.trainer.avatarUrl}/><div><span className="eyebrow">{profileData.trainer.trainerPublic?'Perfil público':'Seu professor'}</span><h2>{profileData.trainer.name}</h2><RatingSummary average={profileData.trainer.ratingAverage} count={profileData.trainer.ratingCount}/></div></section>
         <section className="trainer-review-section"><div className="panel-head"><div><h3>Avaliações dos alunos</h3><p>Notas de alunos que já concluíram sessões com este professor.</p></div></div>
           {profileData.reviews.length?<div className="public-review-list">{profileData.reviews.map(review=><article key={review.id}><div className="public-review-head"><Avatar initials={initialsOf(review.studentName)} size="sm" src={review.studentAvatarUrl}/><div><strong>{review.studentName}</strong><div className="review-stars">{[1,2,3,4,5].map(star=><Star key={star} size={13} fill={star<=review.rating?'currentColor':'none'}/>)}</div></div><small>{new Date(review.updatedAt||review.createdAt).toLocaleDateString('pt-BR')}</small></div>{review.comment&&<p>{review.comment}</p>}</article>)}</div>:<div className="empty-state compact-empty">Este professor ainda não recebeu avaliações.</div>}
         </section>
@@ -165,3 +174,4 @@ export function PublicTrainers({ setPage, token, backend, refreshBackend, initia
     </div></div>}
   </div>
 }
+
